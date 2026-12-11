@@ -118,8 +118,8 @@ const jouer = src => { lecteur.src = src; return lecteur.play(); };
 async function ecouter(v) {
   if (vivant.joue === v.id) { lecteur.pause(); vivant.joue = ''; return peindre(); }
   const s = S(); vivant.joue = v.id; vivant.refus = ''; peindre();
-  try { if (s.extrait) { const u = await s.extrait(v, modele()?.id); if (vivant.joue === v.id) await jouer(URL.createObjectURL(new Blob([u]))); } else await jouer(v.apercu); }
-  catch (e) { vivant.joue = ''; vivant.refus = e instanceof Refus ? e.message : T('Extrait indisponible pour cette voix.'); peindre(); }
+  try { if (s.extrait && (s.id === 'cartesia' || !v.apercu)) { const u = await s.extrait(v, modele()?.id); if (vivant.joue === v.id) await jouer(URL.createObjectURL(new Blob([u]))); } else await jouer(v.apercu); }
+  catch (e) { vivant.joue = ''; if (e.name === 'AbortError') return peindre(); v.muet = !(e instanceof Refus) || e.message.includes('(404)'); vivant.refus = v.muet ? T("Cette voix n'a pas d'extrait gratuit. Cliquez sur son bouton orange : le prix sera annoncé avant.") : e.message; peindre(); }
 }
 const PHRASES = { fr: 'Bonjour, voici ma voix.', en: 'Hello, this is my voice.', es: 'Hola, esta es mi voz.', pt: 'Olá, esta é a minha voz.', de: 'Hallo, das ist meine Stimme.', it: 'Ciao, questa è la mia voce.', af: 'Hallo, dit is my stem.', nl: 'Hallo, dit is mijn stem.', ar: 'مرحبا، هذا صوتي.', ru: 'Привет, это мой голос.', zh: '你好，这是我的声音。', hi: 'नमस्ते, यह मेरी आवाज़ है।', id: 'Halo, ini suara saya.', ja: 'こんにちは、これが私の声です。', ko: '안녕하세요, 제 목소리입니다.', tr: 'Merhaba, bu benim sesim.', sw: 'Habari, hii ni sauti yangu.' };
 async function ecouterIci(v) {
@@ -211,7 +211,7 @@ const VUES = {
       cle(s.id) ? null : VUES.cle(s, r), vivant.charge && h('p', {}, T('Recherche des voix…')), vivant.panne && h('p', { className: 'err' }, vivant.panne),
       vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
         h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? l.slice(0, 200).map(v => h('div', { className: 'v', 'data-on': r.voix === v.id },
-          (v.apercu || s.extrait) && h('button', { type: 'button', className: 'rond', title: T('Écouter, gratuit'), 'aria-label': T('Écouter %@', v.nom), onclick: () => ecouter(v) }, vivant.joue === v.id ? '■' : '▶'),
+          (v.apercu || s.extrait) && !v.muet && h('button', { type: 'button', className: 'rond', title: T('Écouter, gratuit'), 'aria-label': T('Écouter %@', v.nom), onclick: () => ecouter(v) }, vivant.joue === v.id ? '■' : '▶'),
           h('button', { type: 'button', className: 'rond a', title: T('Écouter, quelques caractères'), 'aria-label': T('Écouter %@', v.nom) + ' ' + nomLangue(etat.langue), disabled: vivant.occupe, onclick: () => ecouterIci(v) }, code(etat.langue).toUpperCase()),
           h('div', { className: 'e' }, v.nom, h('small', {}, v.detail)), r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe))) : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue))), l.length > 200 && h('p', { className: 'n' }, T('Et %lld autres : utilisez la recherche.', l.length - 200)))),
       vivant.modeles.length > 0 && P(T('Table de mixage'), Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (s.id === 'elevenlabs' ? ` (${m.prix} ${T('crédit/car.')})` : '')]), r.modele, v => { r.modele = v; sauver(); peindre(); })),
