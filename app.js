@@ -1,0 +1,247 @@
+'use strict';
+// Kacou Audio, version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
+const LANGUES_APP = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', it: 'Italiano', ar: 'العربية', ru: 'Русский', 'zh-Hans': '简体中文', hi: 'हिन्दी', id: 'Bahasa Indonesia', ja: '日本語', ko: '한국어', tr: 'Türkçe' };
+const LANGUES_VOIX = [...new Set([...mots('af am ar as az be bg bn bs ca ceb cs cy da de el en es et eu fa fi fil fr ga gl gu ha he hi hr hu hy id ig is it ja jv ka kk km kn ko ky la lb ln lo lt lv mg mk ml mn mr ms my ne nl no or pa pl ps pt ro ru rw sd si sk sl sm sn so sq sr st su sv sw ta te tg th ti tk tn tr ts tt uk ur uz vi wo xh yo yue zh zu bm bci dyu ee ewo ff fon kg lg lu lua sg')])];
+const lire = (k, d, o = localStorage) => { try { return JSON.parse(o.getItem(k)) ?? d; } catch { return d; } };
+const ecrire = (k, v, o = localStorage) => o.setItem(k, JSON.stringify(v));
+let memoire = {};                                        // clés gardées seulement jusqu'à la fermeture de la page
+const etat = { page: 'guide', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', ...lire('kacou.etat', {}) };
+const JOURNAL = 'kacou.depenses';
+const auto = () => { for (const l of navigator.languages || []) { if (/^zh/i.test(l)) return 'zh-Hans'; const c = code(l); if (LANGUES_APP[c]) return c; } return 'fr'; };
+const lng = () => LANGUES_APP[etat.langueApp] ? etat.langueApp : auto();
+function T(k, ...a) { let i = 0; const s = (window.LANGUES?.[lng()] || {})[k] || k; return a.length ? s.replace(/%(?:(\d+)\$)?(@|lld)|%%/g, (m, n) => m === '%%' ? '%' : String(a[n ? n - 1 : i++] ?? '')) : s; }
+const nb = n => Math.round(n).toLocaleString(lng()), jour = m => new Date(m).toLocaleDateString(lng(), { dateStyle: 'long' }), argent = n => (+n).toLocaleString(lng(), { style: 'currency', currency: 'USD' });
+const nomLangue = l => { try { const n = new Intl.DisplayNames([lng()], { type: 'language' }).of(code(l)); return n[0].toLocaleUpperCase() + n.slice(1); } catch { return l; } };
+const S = () => SERVICES[etat.source] || SERVICES.elevenlabs;
+const reg = id => etat.reg[id] ||= { voix: '', nomVoix: '', modele: '', plafond: null, parJour: null, parFois: null, frein: false, arret: true, reserve: 0, credit: null, creditLe: 0, formule: '', region: '', boutons: {}, format: '' };
+const cle = id => memoire[id] || lire('kacou.cle.' + id, '');
+const sauver = () => ecrire('kacou.etat', { ...etat, page: undefined });
+const vivant = { compte: null, modeles: [], voix: [], panne: '', charge: false, refus: '', info: '', occupe: false, stop: false, cherche: '', genre: '', joue: '' };
+const gratuit = () => !!S().gratuit?.(reg(etat.source).modele);
+const journal = () => { let j; try { j = JSON.parse(localStorage.getItem(JOURNAL) ?? '[]'); } catch {} if (!Array.isArray(j)) throw new Refus(T('Carnet illisible : les dépenses sont bloquées.')); return j; };
+const depenses = (s, depuis) => journal().filter(e => e.s === s && e.d >= depuis).reduce((t, e) => t + e.n, 0);
+const debut = u => { const d = new Date(); d.setHours(0, 0, 0, 0); if (u === 'mois') d.setDate(1); return +d; };
+const tarifGoogle = (m, d = Date.now()) => (/lite/.test(m) ? 16 : 23) * (['zh', 'ja', 'ko', 'yue'].includes(code(etat.langue)) ? 3 : 1) * (d >= 1798761600000 ? 2 : 1);
+const dollars = () => { const r = reg('google'); return r.credit == null ? null : r.credit - journal().filter(e => e.s === 'google' && e.d >= r.creditLe).reduce((t, e) => t + e.n * tarifGoogle(e.m || '', e.d), 0) / 1e6; };
+function solde() {
+  const s = S(), r = reg(s.id); if (vivant.compte?.solde != null) return vivant.compte.solde;
+  if (s.id === 'google') { const d = r.formule === 'paye' ? dollars() : null; return d == null ? null : Math.max(0, d) * 1e6 / tarifGoogle(r.modele); }
+  return r.credit == null ? null : r.credit - depenses(s.id, r.creditLe);
+}
+function refus(pire, prevu) {
+  const s = S(), r = reg(s.id), mois = depenses(s.id, debut('mois')), j = depenses(s.id, debut('jour')), u = T(s.unite), so = solde();
+  if (r.frein) return T("Le frein d'urgence est serré. Desserrez-le dans Compteur pour dépenser.");
+  if (r.plafond == null) return T("Fixez d'abord votre plafond dans Compteur.");
+  if (r.parJour != null && j + pire > r.parJour) return T("Plafond du jour atteint : déjà %@ sur %@ %@ aujourd'hui, et cet audio peut en coûter %@.", nb(j), nb(r.parJour), u, nb(pire));
+  if (mois + pire > r.plafond) return T("Plafond atteint : déjà %@ sur %@ %@ ce mois-ci, et cet audio peut en coûter %@.", nb(mois), nb(r.plafond), u, nb(pire));
+  if (r.arret && s.id === 'google' && !r.formule) return T("Dites d'abord dans Compteur si votre compte Google est gratuit ou payant.");
+  if (r.arret && so == null && (s.exigeCredit || s.id === 'google' && r.formule === 'paye')) return T("Écrivez d'abord votre crédit dans Compteur : l'application s'arrêtera à zéro.");
+  if (r.arret && so != null && pire > so - (r.reserve || 0)) return r.reserve ? T('Votre réserve de %@ %@ serait entamée.', nb(r.reserve), u) : T('Il reste %@ %@, et cet audio peut en coûter %@.', nb(Math.max(0, so)), u, nb(pire));
+  if (prevu != null && prevu < 0) return T("Le montant que vous avez accepté (%@ %@) serait dépassé. J'arrête ici.", nb(vivant.accepte), u);
+  return '';
+}
+// Les audios restent sur l'appareil, dans la base du navigateur.
+const base = new Promise((f, e) => { const q = indexedDB.open('kacou', 1); q.onupgradeneeded = () => q.result.createObjectStore('audios'); q.onsuccess = () => f(q.result); q.onerror = () => e(q.error); });
+const bd = async (mode, fn) => { const b = await base; return new Promise((f, e) => { const t = b.transaction('audios', mode), q = fn(t.objectStore('audios')); t.oncomplete = () => f(q?.result); t.onerror = t.onabort = () => e(t.error); }); };
+const audios = { mettre: (id, v) => bd('readwrite', o => o.put(v, id)), ote: id => bd('readwrite', o => o.delete(id)), lire: id => bd('readonly', o => o.get(id)) };
+const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac' }, liens = {};
+const lien = async p => { if (liens[p.id]) return liens[p.id]; const a = await audios.lire(p.id); return a ? liens[p.id] = URL.createObjectURL(new Blob([a.octets], { type: MIME[a.ext] })) : ''; };
+const fichier = (p, ext) => p.nom.replace(/[\/\\:*?"<>|\u0000-\u001f]/g, ' ').trim() + '.' + ext;
+function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+const modele = () => vivant.modeles.find(m => m.id === reg(etat.source).modele) || vivant.modeles[0];
+const parle = m => !m?.langues || m.langues.some(l => code(l) === code(etat.langue));
+async function connecter() {
+  const s = S(), id = s.id, r = reg(id), mien = connecter.tour = (connecter.tour || 0) + 1, encore = () => mien === connecter.tour;
+  Object.assign(vivant, { compte: null, modeles: [], voix: [], panne: '', charge: !!cle(id) }); if (!cle(id)) return peindre(); peindre();
+  try {
+    const c = await s.compte(); if (!encore()) return; vivant.compte = c;
+    const m = await s.modeles(); if (!encore()) return; vivant.modeles = m; if (!m.some(x => x.id === r.modele)) r.modele = m[0]?.id || '';
+    const v = await s.voix(); if (!encore()) return; vivant.voix = v; if (r.voix && !v.some(x => x.id === r.voix)) { r.voix = ''; r.nomVoix = ''; }
+    sauver();
+  } catch (e) { if (encore()) vivant.panne = e.message; }
+  if (encore()) { vivant.charge = false; peindre(); }
+}
+async function parler(texte, v) {
+  const s = S(), r = reg(s.id), m = modele(), f = r.format && s.formats.some(x => x[0] === r.format) ? r.format : '';
+  const lire = (k, d) => { const b = s.boutons.find(x => x.id === k), n = r.boutons[k]; return n == null || !b ? (b?.def ?? d) : Math.min(b.max, Math.max(b.min, n)); };
+  return s.parler({ texte, voix: v, modele: m.id, langue: etat.langue, connue: !!m.langues && parle(m), format: f, vitesse: lire('vitesse', 1), r: lire });
+}
+/// La seule porte vers une dépense : réserver, envoyer, puis inscrire le vrai prix.
+async function payer(nom, texte) {
+  const s = S(), r = reg(s.id), m = modele(), libre = gratuit();
+  if (!m || !r.voix) throw new Refus(T("Choisissez une voix. Rien n'a été dépensé."));
+  const t = (m.octets ? x => new TextEncoder().encode(x).length : x => [...x].length), parts = couper(texte, m.max || 5000, t), pire = libre ? 0 : parts.reduce((n, x) => n + s.pire(x, m), 0);
+  if (parts.length > 1 && /flac/i.test(r.format)) throw new Refus(T('Ce texte est trop long pour le format FLAC. Choisissez MP3 ou WAV.'));
+  if (!libre) { const non = refus(pire, vivant.accepte == null ? null : vivant.accepte - vivant.engage - pire); if (non) throw new Refus(non); }
+  const e = { id: crypto.randomUUID(), s: s.id, d: Date.now(), a: nom, m: m.id, n: pire, attente: true };
+  const noter = fn => { const j = journal(); fn(j); ecrire(JOURNAL, j); };
+  if (!libre) noter(j => j.push(e));
+  const sons = []; let vrai = 0;
+  try { for (const x of parts) { const q = await parler(x, r.voix); vrai += q.cout ?? (libre ? 0 : s.pire(x, m)); if (!type(q.son)) throw new Refus(T("%@ n'a pas renvoyé d'audio.", s.nom), true); sons.push(q.son); } }
+  catch (x) {
+    const sur = x instanceof Refus && !x.incertain;
+    if (!libre) { noter(j => { const i = j.findIndex(y => y.id === e.id); if (i < 0) return; if (sur && !vrai) j.splice(i, 1); else { if (sur) j[i].n = vrai; j[i].attente = false; } }); }
+    throw sur ? x : new Refus(x.message + '\n' + (libre ? '' : T("L'envoi a échoué sans certitude : la dépense est comptée par prudence.")), true);
+  }
+  if (!libre) { noter(j => { const i = j.find(y => y.id === e.id); if (i) { i.n = vrai; i.attente = false; } }); vivant.engage += vrai; if (vivant.compte?.solde != null) vivant.compte.solde -= vrai; }
+  let u; try { u = recoller(sons); } catch (x) { u = sons[0]; vivant.refus = x.message; }
+  return { octets: u, ext: type(u), trop: !libre && vrai > pire ? [vrai, pire] : null };
+}
+const seul = async f => navigator.locks ? navigator.locks.request('kacou', { ifAvailable: true }, l => l ? f() : Promise.reject(new Refus(T('Une génération est déjà en cours avec ce profil.')))) : f();
+async function enregistrer(l) {
+  const s = S(), m = modele(); l = l.filter(p => !p.ext && p.texte.trim());
+  if (!cle(s.id) || !m) { etat.page = 'voix'; return peindre(); }
+  if (!l.length) return;
+  const pire = gratuit() ? 0 : l.reduce((n, p) => n + s.pire(p.texte, m) + (s.id === 'cartesia' ? 10 * Math.ceil(p.texte.length / 4500) : 0), 0), r = reg(s.id), max = r.parFois != null ? Math.min(pire, r.parFois) : pire;
+  const non = pire && refus(0); if (non) { vivant.refus = non; return peindre(); }
+  const oui = await demander(T('Pistes à enregistrer : %lld', l.length), gratuit() ? T('gratuit') : T('Jamais plus de') + ' ' + nb(max) + ' ' + T(s.unite) + (parle(m) ? '' : '\n' + T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue))), T('Enregistrer')); if (!oui) return;
+  Object.assign(vivant, { occupe: true, stop: false, refus: '', accepte: max, engage: 0 }); peindre();
+  try {
+    await seul(async () => {
+      if (s.id === 'elevenlabs') vivant.compte = await s.compte();
+      const tri = [...l].sort((a, b) => a.texte.length - b.texte.length);   // le plus petit d'abord : il sert d'essai
+      for (const [i, p] of tri.entries()) {
+        if (vivant.stop) break; vivant.info = T('Enregistrement %lld sur %lld : %@', i + 1, l.length, p.nom); etatBas();
+        const x = await payer(p.nom, p.texte); await audios.mettre(p.id, x); p.ext = x.ext; sauver(); peindre();
+        if (x.trop) throw new Refus(T("%@ a coûté %@ %@ au lieu de %@ au maximum. J'arrête pour protéger votre compte.", p.nom, nb(x.trop[0]), T(s.unite), nb(x.trop[1])));
+        if (s.id === 'elevenlabs') { const a = vivant.compte.solde, c = await taire(s.compte()); if (c) { vivant.compte = c; if (c.solde < a - Math.max(5, a * .02) && i + 1 < l.length) throw new Refus(T('Le solde a baissé de %@ crédits sans cette application : une autre personne ou un autre site utilise ce compte. J\'arrête par sécurité.', nb(a - c.solde))); } }
+      }
+    });
+    vivant.info = T('Dépensé : %@ %@.', nb(vivant.engage), T(s.unite));
+  } catch (e) { vivant.refus = e.message; }
+  vivant.occupe = false; vivant.accepte = null; peindre();
+}
+// Écouter une voix avant de la choisir
+const lecteur = new Audio(); lecteur.onended = lecteur.onerror = () => { vivant.joue = ''; peindre(); };
+const jouer = src => { lecteur.src = src; return lecteur.play(); };
+async function ecouter(v) {
+  if (vivant.joue === v.id) { lecteur.pause(); vivant.joue = ''; return peindre(); }
+  const s = S(); vivant.joue = v.id; vivant.refus = ''; peindre();
+  try { if (s.extrait) { const u = await s.extrait(v, modele()?.id); if (vivant.joue === v.id) await jouer(URL.createObjectURL(new Blob([u]))); } else await jouer(v.apercu); }
+  catch (e) { vivant.joue = ''; vivant.refus = e instanceof Refus ? e.message : T('Extrait indisponible pour cette voix.'); peindre(); }
+}
+const PHRASES = { fr: 'Bonjour, voici ma voix.', en: 'Hello, this is my voice.', es: 'Hola, esta es mi voz.', pt: 'Olá, esta é a minha voz.', de: 'Hallo, das ist meine Stimme.', it: 'Ciao, questa è la mia voce.', af: 'Hallo, dit is my stem.', nl: 'Hallo, dit is mijn stem.', ar: 'مرحبا، هذا صوتي.', ru: 'Привет, это мой голос.', zh: '你好，这是我的声音。', hi: 'नमस्ते, यह मेरी आवाज़ है।', id: 'Halo, ini suara saya.', ja: 'こんにちは、これが私の声です。', ko: '안녕하세요, 제 목소리입니다.', tr: 'Merhaba, bu benim sesim.', sw: 'Habari, hii ni sauti yangu.' };
+async function ecouterIci(v) {
+  const s = S(), r = reg(s.id), m = modele(), id = ['extrait', s.id, m.id, v.id, etat.langue].join('|'); let a = await audios.lire(id);
+  if (!a) {
+    const premiere = etat.pistes[0]?.texte.split(/(?<=[.!?])\s/)[0] || '', t = PHRASES[code(etat.langue)] || (premiere && premiere.length < 160 ? premiere : PHRASES.en);
+    if (!gratuit() && !await demander(v.nom, T('%@ va lire « %@ ». Coût : au plus %@ %@, une seule fois. Ensuite, la réécouter est gratuit.', v.nom, t, nb(s.pire(t, m)), T(s.unite)), T('Écouter'))) return;
+    const avant = r.voix; vivant.accepte = null; vivant.engage = 0;
+    try { await seul(async () => { r.voix = v.id; a = await payer('Essai ' + v.nom, t); await audios.mettre(id, a); }); } catch (e) { vivant.refus = e.message; } finally { r.voix = avant; }
+    if (!a) return peindre();
+  }
+  vivant.joue = v.id; await jouer(URL.createObjectURL(new Blob([a.octets], { type: MIME[a.ext] }))); peindre();
+}
+async function adresse() {
+  const h = location.hash; if (!h.includes('text=') && !h.includes('raw=')) return; history.replaceState(null, '', location.pathname);
+  const q = Object.fromEntries(h.slice(1).split('&').map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
+  try { let t = q.raw ? decodeURIComponent(q.raw) : ''; if (q.text) { const b = Uint8Array.from(atob(q.text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); t = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); } if (t && t.length < 4e6) { etat.brouillon = t; etat.nom = decodeURIComponent(q.from || '').slice(0, 40) || etat.nom; etat.page = 'texte'; peindre(); } } catch {}
+}
+
+// ---------- L'écran
+const h = (b, a = {}, ...f) => { const e = document.createElement(b); for (const [k, v] of Object.entries(a || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e[k] = v; else if (k in e && !k.startsWith('aria') && k !== 'list') e[k] = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...f.flat(9).filter(x => x != null && x !== false && x !== '')); return e; };
+const Bt = (t, f, c = '', non = false) => h('button', { type: 'button', className: 'b ' + c, onclick: f, disabled: non }, t);
+const P = (titre, ...f) => h('section', { className: 'p' }, titre && h('h2', {}, titre), ...f);
+const Ch = (nom, aide, ...f) => h('label', { className: 'l' }, h('span', { className: 'e' }, nom, aide && h('br'), aide && h('small', {}, aide)), ...f);
+const Num = (o, k, max = 1e9) => h('input', { type: 'number', min: 0, max, value: o[k] ?? '', placeholder: '—', onchange: e => { o[k] = e.target.value === '' ? null : Math.max(0, Math.floor(+e.target.value) || 0); sauver(); } });
+const Coche = (nom, aide, v, f) => Ch(nom, aide, h('input', { type: 'checkbox', checked: v, onchange: e => { f(e.target.checked); sauver(); } }));
+const Sel = (l, v, f) => h('select', { style: 'width:auto;max-width:100%', onchange: e => f(e.target.value) }, l.map(([a, b]) => h('option', { value: a, selected: a === v }, b)));
+const Seg = (l, v, f) => h('span', { className: 'seg' }, l.map(([a, b]) => h('button', { type: 'button', 'aria-pressed': String(a === v), onclick: () => f(a) }, b)));
+const ext = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t + ' ↗');
+function demander(titre, texte, oui) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(T('Annuler'), () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
+const pret = l => l.filter(p => p.ext).length;
+const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['voix', 'Voix'], ['compteur', 'Compteur'], ['guide', 'Guide']];
+function aller(p) { etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
+let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
+function dessiner() {
+  document.documentElement.lang = lng(); document.documentElement.dir = lng() === 'ar' ? 'rtl' : 'ltr';
+  const f = document.activeElement, id = f?.id, pos = [f?.selectionStart, f?.selectionEnd], defile = document.querySelector('.liste')?.scrollTop;
+  const s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter');
+  document.getElementById('app').replaceChildren(
+    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), 'KACOU'), PAGES.map(([k, n]) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, T(n))), h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so)),
+    h('main', {}, VUES[etat.page](), vivant.refus && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
+    h('div', { id: 'etat', role: 'status', hidden: !vivant.occupe }, h('span', { className: 'e', style: 'flex:1' }, vivant.info), Bt(vivant.stop ? T("Arrêt après l'audio en cours") : T('Arrêter'), () => { vivant.stop = true; peindre(); }, 'r', vivant.stop)));
+  if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch {} } }
+  if (defile) { const l = document.querySelector('.liste'); if (l) l.scrollTop = defile; }
+}
+const etatBas = () => { const e = document.querySelector('#etat span'); if (e) e.textContent = vivant.info; };
+const VUES = {
+  studio() {
+    const l = etat.pistes, s = S(), m = modele(), faire = l.filter(p => !p.ext);
+    return [h('h1', {}, T('Studio')), h('p', { className: 'sous' }, l.length ? T('%lld audios prêts sur %lld', pret(l), l.length) : T('Ajoutez un texte pour créer votre première cassette.')),
+      !l.length ? Bt(T('Ajouter un texte'), () => aller('texte'), 'o') : [
+        h('div', { className: 'l' }, h('span', { className: 'e n' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), pret(l) > 0 && Bt(T('Tout télécharger'), async () => { const r = []; for (const p of l) if (p.ext) { const a = await audios.lire(p.id); if (a) r.push({ nom: fichier(p, a.ext), octets: a.octets }); } telecharger(zip(r), (etat.nom || 'Kacou Audio') + '.zip'); }),
+          faire.length > 0 && Bt(T('Enregistrer') + ' · ' + faire.length, () => enregistrer(l), 'o', vivant.occupe)),
+        vivant.info && !vivant.occupe && h('p', { className: 'ok' }, vivant.info),
+        P('', l.map(p => h('div', { className: 'piste' }, h('div', { className: 'l' }, h('strong', { className: 'e' }, p.nom), h('small', {}, p.ext ? h('span', { className: 'ok' }, p.ext.toUpperCase()) : T('%@ car.', nb([...p.texte].length)) + (m && !gratuit() ? ' · ≤ ' + nb(s.pire(p.texte, m)) + ' ' + T(s.unite) : '')),
+          p.ext && Bt(T('Télécharger'), async () => { const a = await audios.lire(p.id); if (a) telecharger(new Blob([a.octets], { type: MIME[a.ext] }), fichier(p, a.ext)); }), !p.ext && Bt(T('Enregistrer'), () => enregistrer([p]), '', vivant.occupe),
+          h('button', { type: 'button', className: 'rond', title: T('Supprimer'), 'aria-label': T('Supprimer') + ' ' + p.nom, disabled: vivant.occupe, onclick: async () => { if (p.ext && !await demander(T('Supprimer') + ' ?', p.nom, T('Supprimer'))) return; await audios.ote(p.id); etat.pistes = etat.pistes.filter(x => x !== p); sauver(); peindre(); } }, '×')),
+          p.ext ? (() => { const a = h('audio', { controls: true, preload: 'none' }); lien(p).then(u => a.src = u); return a; })() : h('details', { open: p.ouvert, ontoggle: e => p.ouvert = e.target.open }, h('summary', { className: 'n' }, T('Corriger le texte')), h('textarea', { 'aria-label': p.nom, value: p.texte, oninput: e => { p.texte = e.target.value; sauver(); }, disabled: vivant.occupe })))))]];
+  },
+  texte() {
+    const ouvrir = async f => { try { etat.brouillon = await lireFichier(f); if (!etat.nom) etat.nom = f.name.replace(/\.[^.]+$/, ''); vivant.refus = ''; sauver(); } catch (e) { vivant.refus = e.message; } peindre(); };
+    const x = etat.brouillon.trim() ? pistes(etat.brouillon, etat.nom.trim() || T('Texte')) : null, ch = x && x.pistes.flatMap(p => p.texte.match(/\S*\p{Nd}\S*/gu) || []);
+    return [h('h1', {}, T('Texte')), h('p', { className: 'sous' }, T('Déposez un document Word ou collez un texte. Il est coupé en pistes.')),
+      P('', h('div', { className: 'depot', style: 'padding:14px', ondragover: e => { e.preventDefault(); e.currentTarget.classList.add('sur'); }, ondragleave: e => e.currentTarget.classList.remove('sur'), ondrop: e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) ouvrir(f); } },
+        h('div', { className: 'l' }, Bt(T('Un fichier texte ou Word'), () => { const i = h('input', { type: 'file', accept: '.docx,.txt,.md' }); i.onchange = () => i.files[0] && ouvrir(i.files[0]); i.click(); }, 'o'), h('input', { id: 'nom', className: 'e', type: 'text', placeholder: T('Nom de la cassette'), value: etat.nom, oninput: e => { etat.nom = e.target.value; sauver(); } })),
+        h('textarea', { id: 'brouillon', style: 'margin-top:12px', placeholder: T('Votre texte, votre voix'), value: etat.brouillon, onchange: e => { etat.brouillon = e.target.value; sauver(); peindre(); } }))),
+      P(T('Diction'), REGLES.map(([k, n]) => Coche(T(n), '', etat.regles.includes(k), v => { etat.regles = v ? [...etat.regles, k] : etat.regles.filter(y => y !== k); peindre(); })),
+        Ch(T("Longueur d'un audio"), '', h('input', { type: 'number', min: 300, max: 10000, step: 100, value: etat.taille, onchange: e => { etat.taille = Math.min(10000, Math.max(300, +e.target.value || 3000)); sauver(); peindre(); } }))),
+      P(T('Dictionnaire de prononciation'), h('p', { className: 'n' }, T("Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou.")),
+        etat.mots.map((w, i) => h('div', { className: 'l' }, h('input', { className: 'e', type: 'text', 'aria-label': T('écrit'), placeholder: T('écrit'), value: w.de, onchange: e => { w.de = e.target.value; sauver(); peindre(); } }), '→', h('input', { className: 'e', type: 'text', 'aria-label': T('se lit'), placeholder: T('se lit'), value: w.par, onchange: e => { w.par = e.target.value; sauver(); peindre(); } }), h('button', { type: 'button', className: 'rond', 'aria-label': T('Enlever'), onclick: () => { etat.mots.splice(i, 1); sauver(); peindre(); } }, '×'))),
+        h('p', {}, Bt(T('Ajouter un mot'), () => { etat.mots.push({ de: '', par: '' }); peindre(); }))),
+      x && P(T('Ce qui sera lu'), x.manque.length > 0 && h('p', { className: 'err' }, T('Attention, il manque : %@.', x.manque.join(', '))), ch.length > 0 && h('p', { className: 'n' }, T('Ces chiffres seront lus tels quels. Corrigez-les si besoin.') + ' ' + ch.slice(0, 14).join('  ')),
+        h('div', { className: 'liste' }, x.pistes.map(p => h('div', { className: 'piste' }, h('strong', {}, p.nom), ' ', h('small', { className: 'n' }, T('%@ car.', nb([...p.texte].length))), h('div', { style: 'white-space:pre-line' }, p.texte)))),
+        h('p', {}, Bt(T('Ajouter au studio') + ' · ' + x.pistes.length, () => { etat.pistes.push(...x.pistes); etat.brouillon = ''; sauver(); aller('studio'); }, 'o')))];
+  },
+  voix() {
+    const s = S(), r = reg(s.id), fam = [['gratuit', 'Gratuit chaque mois, puis payant'], ['payant', 'Abonnement ou crédits']];
+    const choisir = id => { if (vivant.occupe) return; etat.source = id; Object.assign(vivant, { refus: '', cherche: '', genre: '' }); sauver(); connecter(); };
+    const q = vivant.cherche.toLocaleLowerCase(), l = vivant.voix.filter(v => (!q || (v.nom + ' ' + v.detail).toLocaleLowerCase().includes(q)) && (!vivant.genre || v.genre === vivant.genre) && (!v.modeles.length || v.modeles.includes(r.modele)) && (!v.langue || [v.langue, ...v.autres].some(x => code(x) === code(etat.langue)))).sort((a, b) => !!a.dernier - !!b.dernier);
+    return [h('h1', {}, T('Voix')), h('p', { className: 'sous' }, T('Choisissez un service, connectez votre compte, puis votre voix.')),
+      fam.map(([k, n]) => [h('h2', {}, T(n)), h('div', { className: 'g', style: 'margin-bottom:18px' }, Object.values(SERVICES).filter(x => x.famille === k).map(x => { const non = x.langues && !x.langues.some(y => code(y) === code(etat.langue)); return h('button', { type: 'button', className: 's', 'aria-pressed': String(x === s), 'data-non': non, onclick: () => choisir(x.id) }, h('strong', {}, x.nom), h('small', {}, non ? T('sans %@', nomLangue(etat.langue)) : cle(x.id) ? T('connecté') : T('à connecter'))); }))]),
+      P(T('Langue de lecture'), Sel(LANGUES_VOIX.map(x => [x, nomLangue(x)]).sort((a, b) => a[1].localeCompare(b[1], lng())), etat.langue, v => { etat.langue = v; sauver(); connecter(); })),
+      cle(s.id) ? null : VUES.cle(s, r), vivant.charge && h('p', {}, T('Recherche des voix…')), vivant.panne && h('p', { className: 'err' }, vivant.panne),
+      vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
+        h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? l.slice(0, 200).map(v => h('div', { className: 'v', 'data-on': r.voix === v.id },
+          (v.apercu || s.extrait) && h('button', { type: 'button', className: 'rond', title: T('Écouter, gratuit'), 'aria-label': T('Écouter %@', v.nom), onclick: () => ecouter(v) }, vivant.joue === v.id ? '■' : '▶'),
+          h('button', { type: 'button', className: 'rond a', title: T('Écouter, quelques caractères'), 'aria-label': T('Écouter %@', v.nom) + ' ' + nomLangue(etat.langue), disabled: vivant.occupe, onclick: () => ecouterIci(v) }, code(etat.langue).toUpperCase()),
+          h('div', { className: 'e' }, v.nom, h('small', {}, v.detail)), r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe))) : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue))), l.length > 200 && h('p', { className: 'n' }, T('Et %lld autres : utilisez la recherche.', l.length - 200)))),
+      vivant.modeles.length > 0 && P(T('Table de mixage'), Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (s.id === 'elevenlabs' ? ` (${m.prix} ${T('crédit/car.')})` : '')]), r.modele, v => { r.modele = v; sauver(); peindre(); })),
+        s.boutons.map(b => { const o = h('output', { className: 'num', style: 'min-width:52px;text-align:end' }, String(r.boutons[b.id] ?? b.def)); return Ch(T(b.nom), '', h('input', { type: 'range', min: b.min, max: b.max, step: b.pas, value: r.boutons[b.id] ?? b.def, oninput: e => { r.boutons[b.id] = +e.target.value; o.textContent = e.target.value; }, onchange: sauver }), o); }),
+        Ch(T('Format du fichier'), '', Sel(s.formats.map(([a, b]) => [a, T(b)]), r.format, v => { r.format = v; sauver(); }))),
+      cle(s.id) && P(T('Ma clé'), h('p', { className: 'n' }, T('Envoyée seulement à') + ' ' + (s.region ? r.region + '.tts.speech.microsoft.com' : s.hote)), Bt(T('Supprimer la clé'), () => { delete memoire[s.id]; localStorage.removeItem('kacou.cle.' + s.id); connecter(); }))];
+  },
+  cle(s, r) {
+    let garde = false; const c = h('input', { id: 'cle', type: 'password', autocomplete: 'off', spellcheck: false, placeholder: T('Collez-la ici'), 'aria-label': T('Votre clé') });
+    const ok = () => { const k = c.value.trim().replace(/^(Basic|Bearer|Token) /, ''); if (!k) { vivant.refus = T('Cette clé est vide.'); return peindre(); } if (!/^[\x21-\x7e]+$/.test(k)) { vivant.refus = T('Clé refusée : elle est incorrecte ou expirée.'); return peindre(); } c.value = ''; vivant.refus = ''; if (garde) ecrire('kacou.cle.' + s.id, k); else memoire[s.id] = k; connecter(); };
+    return P(T('Connecter %@', s.nom), h('ol', { className: 'guide' }, h('li', {}, ext(s.page, T('Ouvrez le site')), h('br'), h('span', { className: 'n' }, T(s.conseil))), h('li', {}, T('Copiez votre clé')), h('li', {}, T('Collez-la ici'), s.region && h('input', { type: 'text', style: 'margin:8px 0', placeholder: T('Région, par exemple westeurope'), value: r.region, onchange: e => { r.region = e.target.value.trim().toLowerCase(); sauver(); } }), c)),
+      Coche(T('Se souvenir de ma clé sur cet appareil'), T('Ne cochez pas cette case sur un appareil partagé.'), false, v => garde = v), h('p', {}, Bt(T('Connecter'), ok, 'o')), h('p', { className: 'n' }, T("Vos textes et vos clés restent sur cet appareil. Ils ne sont envoyés qu'au service de voix choisi.")));
+  },
+  compteur() {
+    const s = S(), r = reg(s.id), u = T(s.unite), m = depenses(s.id, debut('mois')), part = r.plafond ? Math.min(100, m / r.plafond * 100) : 0, j = journal().filter(e => e.s === s.id).slice(-30).reverse(), c = vivant.compte;
+    const Credit = k => [c?.solde == null && s.id === 'google' && [Ch(T('Mon compte Google'), r.formule === 'gratuit' ? T("Compte gratuit : Google ne facture rien, il n'y a donc pas de crédit à afficher. Quand la limite gratuite est atteinte, il refuse et il faut attendre. Google peut utiliser vos textes pour améliorer ses produits.") : r.formule ? '' : T("Gratuit si vous n'avez jamais donné de carte bancaire à Google pour cette clé."), Seg([['gratuit', T('Gratuit')], ['paye', T('Payant')]], r.formule, v => { r.formule = v; sauver(); peindre(); })), r.formule === 'paye' && Saisie(T('Mon crédit actuel, en dollars'), T("Google ne transmet pas votre crédit aux applications. Écrivez-le une fois : l'application retire chaque dépense, comptée au prix officiel et un peu large, et s'arrête à zéro."), .01)],
+      c?.solde == null && s.id !== 'google' && s.id !== 'elevenlabs' && Saisie(T('Mon crédit actuel') + ' (' + u + ')', T("%@ ne transmet pas votre crédit aux applications. Écrivez-le une fois : l'application retire chaque dépense et s'arrête à zéro.", s.nom), 1)];
+    const Saisie = (n, a, pas) => Ch(n, a, h('input', { type: 'number', min: 0, step: pas, value: r.credit ?? '', onchange: e => { r.credit = e.target.value === '' ? null : Math.max(0, +e.target.value || 0); r.creditLe = Date.now(); sauver(); peindre(); } }));
+    const reste = s.id === 'google' ? (r.formule === 'paye' && dollars() != null ? '≈ ' + argent(Math.max(0, dollars())) : null) : solde() == null ? null : nb(Math.max(0, solde())) + ' ' + u;
+    return [h('h1', {}, T('Compteur')), h('p', { className: 'sous' }, T("L'aiguille ne dépasse jamais votre plafond.")),
+      P(T('DÉPENSE DU MOIS') + ', ' + s.nom, h('div', { className: 'grand' }, nb(m) + ' / ' + (r.plafond == null ? '—' : nb(r.plafond)) + ' ' + u), h('div', { className: 'jauge' + (part >= 80 ? ' x' : ''), style: 'margin:12px 0' }, h('i', { style: `width:${part}%` })), r.plafond == null && h('p', { className: 'err' }, T('aucun plafond fixé')), reste && h('p', {}, T('Crédits restants') + ' : ' + reste)),
+      P(T('Mes limites'), Ch(T('Plafond par mois') + ' (' + u + ')', T('Vide : aucun audio payant'), Num(r, 'plafond')), Ch(T('Plafond par jour') + ' (' + u + ')', T('Vide : pas de limite'), Num(r, 'parJour')), Ch(T('Plafond par enregistrement') + ' (' + u + ')', T('Vide : pas de limite'), Num(r, 'parFois')), Ch(T('Crédits à garder') + ' (' + u + ')', T('Jamais touchés : évite de déclencher une recharge automatique.'), Num(r, 'reserve')),
+        Coche(T('Arrêt à zéro crédit'), T("Jamais de dépassement payant : sans crédit, l'application n'envoie plus rien."), r.arret, v => r.arret = v), Coche(T("Frein d'urgence"), T("Plus aucune dépense tant qu'il est serré."), r.frein, v => r.frein = v), h('p', {}, Bt(T('Valider'), () => { sauver(); vivant.info = ''; peindre(); }, 'o'))),
+      P(T('Mon abonnement'), cle(s.id) ? [c?.formule && h('div', { className: 'grand' }, c.formule), vivant.panne && h('p', { className: 'err' }, vivant.panne), (c?.details || []).map(([a, b]) => h('div', { className: 'l' }, h('span', { className: 'e n' }, a), h('strong', {}, b))), Credit()] : Bt(T('Connecter mon compte'), () => aller('voix'))),
+      P(T('CARNET DE DÉPENSES'), j.length ? j.map(e => h('div', { className: 'l' }, h('span', { className: 'e' }, e.a + (e.attente ? ' ?' : ''), h('br'), h('small', {}, jour(e.d))), h('strong', { className: 'num' }, nb(e.n) + ' ' + u))) : h('p', { className: 'n' }, T('Aucune dépense.')))];
+  },
+  guide() {
+    const e = [['1. Branchez une voix', "Choisissez un service, ouvrez son site, copiez votre clé et collez-la."], ['2. Fixez votre plafond', "Écrivez combien vous acceptez de dépenser par mois, puis Valider. L'application s'arrête avant de le dépasser."], ['3. Ajoutez un texte', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['4. Soignez la lecture', "Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou."], ['5. Enregistrez', 'Le prix est affiché avant.']];
+    return [h('h1', {}, T('Kacou Audio')), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')),
+      P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
+      P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES[[2, 3, 1, 1, 0][i]][1])), () => aller(PAGES[[2, 3, 1, 1, 0][i]][0]), i ? '' : 'o')))),
+      P(T('Questions'), h('p', {}, h('strong', {}, T('Puis-je être facturé plus que prévu ?')), h('br'), T("L'application compte avant chaque audio et refuse dès que votre plafond serait dépassé. « Arrêt à zéro crédit » empêche tout dépassement payant.")), h('p', {}, h('strong', {}, T('Avec ou sans perte ?')), h('br'), T('MP3 : petit fichier, parfait pour écouter et partager. WAV ou FLAC : qualité entière, pour le montage. Le choix est dans Voix, « Format du fichier ».')), h('p', { className: 'n' }, T("Vos textes et vos clés restent sur cet appareil. Ils ne sont envoyés qu'au service de voix choisi.")))];
+  }
+};
+if (etat.pistes.length) etat.page = 'studio';
+addEventListener('beforeunload', e => { if (vivant.occupe) e.preventDefault(); });
+addEventListener('hashchange', adresse);
+navigator.storage?.persist?.(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+dessiner(); connecter(); adresse();
