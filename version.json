@@ -1,0 +1,11 @@
+{
+ "version": "3.1.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.0/Kacou-Audio-Mac.dmg",
+ "sha256": "914a57fae0bd8770d515d6a34b3d2308e0258ca7c8461e00f349d18f525b5498",
+ "notes": {
+  "fr": "Refaites seulement une phrase ratée, convertissez vos audios, et suivez le nouveau guide pas à pas.",
+  "en": "Redo just one bad sentence, convert your audio files, and follow the new step-by-step guide.",
+  "es": "Rehaga solo una frase fallida, convierta sus audios y siga la nueva guía paso a paso.",
+  "pt": "Refaça só uma frase ruim, converta seus áudios e siga o novo guia passo a passo."
+ }
+}
