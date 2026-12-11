@@ -56,7 +56,7 @@ const SERVICES = {
       if (f?.next_payment_attempt_unix) d.push([T('Renouvellement'), jour(f.next_payment_attempt_unix * 1000)]);
       if (j.pending_change?.timestamp_seconds) d.push([T('Expire le'), jour(j.pending_change.timestamp_seconds * 1000)]);
       if (j.next_character_count_reset_unix) d.push([T('Crédits rechargés le'), jour(j.next_character_count_reset_unix * 1000)]);
-      return { solde: j.character_limit - j.character_count, total: j.character_limit, formule: Eleven(j.tier), rapport: RAPPORTS[j.tier] ?? 1, details: d };
+      return { solde: j.character_limit - j.character_count, total: j.character_limit, formule: Eleven(j.tier), rapport: RAPPORTS[j.tier] ?? 1, details: d, retour: (j.next_character_count_reset_unix || 0) * 1000 };
     },
     async modeles() {
       const l = await lireJ(this, '/v1/models');

@@ -6,7 +6,7 @@ const REGLES = [
   ['guillemets', 'Simplifier les guillemets et les points répétés'], ['majuscules', 'Écrire les MOTS EN MAJUSCULES normalement'], ['parentheses', 'Lire les parenthèses comme une petite pause']];
 function regle(id, t, l) {
   switch (id) {
-    case 'espaces': return t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
+    case 'espaces': return t.replace(/(?<=[\p{Ll}\p{Nd}][:;!?])(?=\p{Lu})/gu, ' ').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
     case 'recoller': return t.replace(/(?<=[\p{L}\p{Nd},;])[ \t]*\n+[ \t]*(?=\p{Ll})/gu, ' ');
     case 'point': { const f = /[\u3040-\u9FFF]/.test(t) ? '。' : /[\u0900-\u0DFF]/.test(t) ? '।' : /[\u1200-\u137F]/.test(t) ? '።' : '.'; return t.replace(/(?<=[\p{L}\p{M}\p{Nd}])[ \t]*$/gmu, f); }
     case 'guillemets': return t.replace(/[«‹][ \u202F]?|[ \u202F]?[»›]|[“”„‟]/g, '"').replace(/\.{3,}/g, '…').replace(/!{2,}/g, '!').replace(/\?{2,}/g, '?');
@@ -15,26 +15,35 @@ function regle(id, t, l) {
   } return t;
 }
 const echap = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function preparer(t) {
+function preparer(t, mots = etat.mots) {
   let r = nettoyer(t); const on = id => etat.regles.includes(id);
   for (const i of ['espaces', 'recoller']) if (on(i)) r = regle(i, r, etat.langue);
-  for (const { de, par, entier } of etat.mots) if (de) r = r.replace(new RegExp(entier === false ? echap(de) : `(?<![\\p{L}\\p{M}\\p{Nd}])${echap(de)}(?![\\p{L}\\p{M}\\p{Nd}])`, 'gu'), () => par);
+  // Un mot pas encore réglé (« se lit » vide) reste comme écrit. Le bord ne se vérifie qu'à côté d'une lettre : « Kc. » se trouve aussi dans « Kc.94 ».
+  const lettre = c => /[\p{L}\p{M}\p{Nd}]/u.test(c || ''), bord = de => [lettre([...de][0]) ? '(?<![\\p{L}\\p{M}\\p{Nd}])' : '', lettre([...de].at(-1)) ? '(?![\\p{L}\\p{M}\\p{Nd}])' : ''];
+  for (const { de, par, entier } of mots) if (de && par) { const [a, b] = entier === false ? ['', ''] : bord(de); r = r.replace(new RegExp(a + echap(de) + b, 'gu'), () => par); }
+  if (mots.length && on('espaces')) r = regle('espaces', r, etat.langue);
   for (const i of ['guillemets', 'majuscules', 'parentheses']) if (on(i)) r = regle(i, r, etat.langue);
   r = r.trim(); return on('point') ? regle('point', r, etat.langue) : r;
 }
 /// Coupe un texte en pistes, par versets si le texte en a, sans jamais couper un verset.
-function pistes(texte, titre) {
-  const lignes = nettoyer(texte).split('\n').map(x => x.trim()).filter(Boolean), ver = [], avant = [], manque = [];
+function lireDocument(texte) {
+  const lignes = (etat.regles.includes('recoller') ? regle('recoller', nettoyer(texte)) : nettoyer(texte)).split('\n').map(x => x.trim()).filter(Boolean), ver = [], avant = [], manque = [];
   for (const l of lignes) {
     const m = /^(\p{Nd}{1,3})[.):]?\s+(\S.*)$/u.exec(l), n = m ? +m[1] : 0, d = ver.at(-1)?.n || 0;
     if (n > d && n <= d + 5) { for (let i = d + 1; i < n; i++) manque.push(i); ver.push({ n, t: m[2] }); }
     else if (ver.length) ver.at(-1).t += '\n\n' + l; else avant.push(l);
   }
-  const vrai = ver.length > 1, r = []; let cur = '', nums = [];
+  const vrai = ver.length > 1, origine = { vrai, unites: vrai ? ver : lignes.map(t => ({ t })) };
+  // Une parenthèse oubliée n'est fermée que si la personne a dit oui.
+  const unites = origine.unites.map(u => ({ ...u, t: etat.reponses[u.t] === true ? fermerParenthese(u.t)?.texte ?? u.t : u.t }));
+  return { vrai, unites, origine, avant, manque: vrai ? manque : [] };
+}
+function pistes(texte, titre) {
+  const doc = lireDocument(texte), { vrai, avant } = doc, r = []; let cur = '', nums = [];
   const fermer = () => { if (cur) r.push({ id: crypto.randomUUID(), nom: vrai ? `${titre}v${nums.join('-')}` : `${titre} ${r.length + 1}`, texte: cur }); cur = ''; nums = []; };
-  const liste = vrai ? ver.map((v, i) => ({ n: v.n, t: i || !avant.length || !etat.entete ? v.t : avant.join('\n\n') + '\n\n' + v.t })) : lignes.map(t => ({ t }));
+  const liste = vrai ? doc.unites.map((v, i) => ({ n: v.n, t: i || !avant.length || !etat.entete ? v.t : avant.join('\n\n') + '\n\n' + v.t })) : doc.unites;
   for (const { n, t } of liste) { const p = preparer(t); if (cur && [...cur].length + [...p].length + 2 > etat.taille || nums.length >= 40) fermer(); cur += (cur ? '\n\n' : '') + p; if (n) nums.push(n); }
-  fermer(); return { pistes: r, manque: vrai ? manque : [], versets: vrai ? ver.length : 0 };
+  fermer(); return { pistes: r, doc };
 }
 // Versets à mettre à jour : chapitre, verset, texte. Aucun mot n'est perdu : seules les références quittent le texte.
 const suiteVersets = s => { if (!/^\s*\d{1,3}(\s*[-–,]\s*\d{1,3})*\s*$/.test(s)) return ''; const n = s.match(/\d+/g).map(Number); if (n[0] < 1 || n.some((x, i) => i && x <= n[i - 1])) return '';
