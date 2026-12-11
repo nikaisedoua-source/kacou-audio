@@ -1,11 +1,11 @@
 {
- "version": "3.1.6",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.6/Kacou-Audio-Mac.dmg",
- "sha256": "09d27b15a9ca24fc6ad9ea472162acb765a52681597d666bdbc1d08615bff910",
+ "version": "3.2.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.2.0/Kacou-Audio-Mac.dmg",
+ "sha256": "c630501a2976d4f5574e9b09d7359678707efea5fc7bf193a34a07372bd79e00",
  "notes": {
-  "fr": "Ajoutez la voix Matthäus à votre propre compte ElevenLabs, avec vos crédits. Nouveau guide : du texte à l'audio, pas à pas.",
-  "en": "Add the Matthäus voice to your own ElevenLabs account, with your credits. New guide: from text to audio, step by step.",
-  "es": "Añada la voz Matthäus a su propia cuenta de ElevenLabs, con sus créditos. Nueva guía: del texto al audio, paso a paso.",
-  "pt": "Adicione a voz Matthäus à sua própria conta ElevenLabs, com seus créditos. Novo guia: do texto ao áudio, passo a passo."
+  "fr": "Voyez et modifiez le texte de chaque audio. Un assistant prépare vos textes sans changer vos mots. Les audios sont vérifiés tout seuls.",
+  "en": "View and edit the text of each audio. An assistant prepares your texts without changing your words. Audio files are checked automatically.",
+  "es": "Vea y modifique el texto de cada audio. Un asistente prepara sus textos sin cambiar sus palabras. Los audios se comprueban solos.",
+  "pt": "Veja e modifique o texto de cada áudio. Um assistente prepara seus textos sem mudar suas palavras. Os áudios são verificados sozinhos."
  }
 }
