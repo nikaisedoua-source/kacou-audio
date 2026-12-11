@@ -1,11 +1,11 @@
 {
- "version": "3.2.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.2.0/Kacou-Audio-Mac.dmg",
- "sha256": "c630501a2976d4f5574e9b09d7359678707efea5fc7bf193a34a07372bd79e00",
+ "version": "3.3.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.3.0/Kacou-Audio-Mac.dmg",
+ "sha256": "9a70db3f9093893433478d8a520dbe773cdade435d68ead62948f393bc95b962",
  "notes": {
-  "fr": "Voyez et modifiez le texte de chaque audio. Un assistant prépare vos textes sans changer vos mots. Les audios sont vérifiés tout seuls.",
-  "en": "View and edit the text of each audio. An assistant prepares your texts without changing your words. Audio files are checked automatically.",
-  "es": "Vea y modifique el texto de cada audio. Un asistente prepara sus textos sin cambiar sus palabras. Los audios se comprueban solos.",
-  "pt": "Veja e modifique o texto de cada áudio. Um assistente prepara seus textos sem mudar suas palavras. Os áudios são verificados sozinhos."
+  "fr": "Nouveau : « Mes voix », des voix gratuites sur votre Mac, avec le ton de votre choix, et même votre propre voix.",
+  "en": "New: “My voices”, free voices on your Mac, with the tone you choose, and even your own voice.",
+  "es": "Nuevo: «Mis voces», voces gratis en su Mac, con el tono que elija, e incluso su propia voz.",
+  "pt": "Novo: “Minhas vozes”, vozes grátis no seu Mac, com o tom que você escolher, e até a sua própria voz."
  }
 }
