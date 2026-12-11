@@ -70,9 +70,15 @@ const SERVICES = {
       }
       return r;
     },
+    // Les réglages de cette voix enregistrés sur le compte. Simple lecture : gratuit.
+    async reglages(voix) {
+      const j = await lireJ(this, `/v1/voices/${enc(voix)}/settings`), n = (x, d) => typeof x === 'number' ? x : d;
+      return { boutons: { stabilite: n(j.stability, .5), similarite: n(j.similarity_boost, .75), style: n(j.style, 0), vitesse: n(j.speed, 1) }, renfort: j.use_speaker_boost !== false };
+    },
     async parler(d) {
       const c = { text: d.texte, model_id: d.modele, voice_settings: { stability: d.r('stabilite', .63), similarity_boost: d.r('similarite', .75) } };
       if (d.r('style', 0) > 0) c.voice_settings.style = d.r('style', 0); if (d.vitesse !== 1) c.voice_settings.speed = d.vitesse;
+      if (d.renfort === false) c.voice_settings.use_speaker_boost = false;
       if (d.connue && d.modele !== 'eleven_multilingual_v2') c.language_code = code(d.langue);
       const r = await appel(this, `/v1/text-to-speech/${enc(d.voix)}?output_format=${d.format || 'mp3_44100_128'}`, { corps: c, paye: true });
       return { son: new Uint8Array(await r.arrayBuffer()), cout: parseInt(r.headers.get('character-cost')) || null };

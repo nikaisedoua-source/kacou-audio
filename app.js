@@ -65,7 +65,14 @@ async function connecter() {
 async function parler(texte, v) {
   const s = S(), r = reg(s.id), m = modele(), f = r.format && s.formats.some(x => x[0] === r.format) ? r.format : '';
   const lire = (k, d) => { const b = s.boutons.find(x => x.id === k), n = r.boutons[k]; return n == null || !b ? (b?.def ?? d) : Math.min(b.max, Math.max(b.min, n)); };
-  return s.parler({ texte, voix: v, modele: m.id, langue: etat.langue, connue: !!m.langues && parle(m), format: f, vitesse: lire('vitesse', 1), r: lire });
+  return s.parler({ texte, voix: v, modele: m.id, langue: etat.langue, connue: !!m.langues && parle(m), format: f, renfort: r.renfort, vitesse: lire('vitesse', 1), r: lire });
+}
+/// Met les boutons comme sur le site, pour la voix choisie. Gratuit.
+async function reprendreReglages() {
+  const s = S(), r = reg(s.id), v = r.voix; if (!s.reglages || !v) return;
+  vivant.refus = '';
+  try { const g = await s.reglages(v); if (S() !== s || r.voix !== v || vivant.occupe) return; Object.assign(r.boutons, g.boutons); r.renfort = g.renfort; vivant.repris = v; sauver(); } catch (e) { vivant.refus = e.message; }
+  peindre();
 }
 /// La seule porte vers une dépense : réserver, envoyer, puis inscrire le vrai prix.
 async function payer(nom, texte) {
@@ -215,6 +222,7 @@ const VUES = {
           h('button', { type: 'button', className: 'rond a', title: T('Écouter, quelques caractères'), 'aria-label': T('Écouter %@', v.nom) + ' ' + nomLangue(etat.langue), disabled: vivant.occupe, onclick: () => ecouterIci(v) }, code(etat.langue).toUpperCase()),
           h('div', { className: 'e' }, v.nom, h('small', {}, v.detail)), r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe))) : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue))), l.length > 200 && h('p', { className: 'n' }, T('Et %lld autres : utilisez la recherche.', l.length - 200)))),
       vivant.modeles.length > 0 && P(T('Table de mixage'), Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (s.id === 'elevenlabs' ? ` (${m.prix} ${T('crédit/car.')})` : '')]), r.modele, v => { r.modele = v; sauver(); peindre(); })),
+        s.reglages && h('p', {}, Bt(T('Reprendre mes réglages ElevenLabs'), reprendreReglages, '', !r.voix || vivant.occupe), ' ', h('small', { className: 'n' }, !r.voix ? T("Choisissez d'abord une voix.") : vivant.repris === r.voix ? T('✓ Réglages repris.') : T('Ceux de cette voix, lus sur votre compte. Gratuit.'))),
         s.boutons.map(b => { const o = h('output', { className: 'num', style: 'min-width:52px;text-align:end' }, String(r.boutons[b.id] ?? b.def)); return Ch(T(b.nom), '', h('input', { type: 'range', min: b.min, max: b.max, step: b.pas, value: r.boutons[b.id] ?? b.def, oninput: e => { r.boutons[b.id] = +e.target.value; o.textContent = e.target.value; }, onchange: sauver }), o); }),
         Ch(T('Format du fichier'), '', Sel(s.formats.map(([a, b]) => [a, T(b)]), r.format, v => { r.format = v; sauver(); }))),
       cle(s.id) && P(T('Ma clé'), h('p', { className: 'n' }, T('Envoyée seulement à') + ' ' + (s.region ? r.region + '.tts.speech.microsoft.com' : s.hote)), Bt(T('Supprimer la clé'), () => { delete memoire[s.id]; localStorage.removeItem('kacou.cle.' + s.id); connecter(); }))];
