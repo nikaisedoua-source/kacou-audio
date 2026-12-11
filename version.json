@@ -1,11 +1,11 @@
 {
- "version": "3.1.1",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.1/Kacou-Audio-Mac.dmg",
- "sha256": "24af7e63e0c52da9a3e4fa5d67de7007dfb2b28a0d54bdee93dbf6f85586031e",
+ "version": "3.1.2",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.2/Kacou-Audio-Mac.dmg",
+ "sha256": "4b3049083beee98ea390e8ff71d8662d638c3c37647689333752b791d67f4bd2",
  "notes": {
-  "fr": "Les voix de Mistral s'écoutent à nouveau, et les refus des services sont expliqués clairement.",
-  "en": "Mistral voices can be heard again, and refusals from services are explained clearly.",
-  "es": "Las voces de Mistral se pueden escuchar de nuevo y los rechazos de los servicios se explican con claridad.",
-  "pt": "As vozes da Mistral podem ser ouvidas de novo, e as recusas dos serviços são explicadas com clareza."
+  "fr": "Un bouton reprend les réglages de voix enregistrés sur votre compte ElevenLabs.",
+  "en": "A button brings in the voice settings saved on your ElevenLabs account.",
+  "es": "Un botón recupera los ajustes de voz guardados en su cuenta de ElevenLabs.",
+  "pt": "Um botão recupera os ajustes de voz salvos na sua conta da ElevenLabs."
  }
 }
