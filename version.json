@@ -1,11 +1,11 @@
 {
- "version": "3.1.4",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.4/Kacou-Audio-Mac.dmg",
- "sha256": "1631427e2664f2517056ba3bb55f8abb7735c49db75024dc6373b4678d6ebf76",
+ "version": "3.1.5",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.5/Kacou-Audio-Mac.dmg",
+ "sha256": "eca4e796d0b9f5fdedb9d7732b0718926d8c565763f5f5e4e2e72b65ba661b95",
  "notes": {
-  "fr": "Le modèle se choisit aussi dans Studio, du moins cher au plus cher. Le prix ElevenLabs affiché suit votre abonnement.",
-  "en": "You can now choose the model in Studio, from cheapest to most expensive. The ElevenLabs price shown follows your plan.",
-  "es": "El modelo también se elige en Estudio, del más barato al más caro. El precio de ElevenLabs mostrado depende de su suscripción.",
-  "pt": "O modelo também pode ser escolhido no Estúdio, do mais barato ao mais caro. O preço da ElevenLabs exibido segue sua assinatura."
+  "fr": "Nouvelle page Versets : un audio séparé pour chaque verset, sans rien enlever au texte. Les voix standard d'ElevenLabs s'affichent toujours.",
+  "en": "New Verses page: a separate audio for each verse, with nothing removed from the text. ElevenLabs standard voices always appear.",
+  "es": "Nueva página Versículos: un audio separado para cada versículo, sin quitar nada del texto. Las voces estándar de ElevenLabs aparecen siempre.",
+  "pt": "Nova página Versículos: um áudio separado para cada versículo, sem tirar nada do texto. As vozes padrão da ElevenLabs aparecem sempre."
  }
 }
