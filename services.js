@@ -66,7 +66,12 @@ const SERVICES = {
     async voix() {
       const r = []; let suite = '';
       for (let i = 0; i < 10; i++) {
-        const j = await lireJ(this, '/v2/voices?page_size=100&include_custom_rates=false' + suite);
+        // Si la clé n'a pas le droit « Voix », les voix standard se lisent sans clé, gratuitement.
+        const j = await lireJ(this, '/v2/voices?page_size=100&include_custom_rates=false' + suite).catch(async e => {
+          const p = r.length ? null : await taire(fetch('https://api.elevenlabs.io/v1/voices').then(x => x.json()));
+          if (!p?.voices) throw e;
+          return { voices: p.voices.filter(v => v.category === 'premade') };
+        });
         for (const v of j.voices || []) if (/^\w+$/.test(v.voice_id)) r.push(V(v.voice_id, v.name, { detail: [v.labels?.gender, v.labels?.age, v.labels?.accent].filter(Boolean).join(', '), apercu: https(v.preview_url), origine: [v.labels?.language, ...(v.verified_languages || []).map(x => x.language)].filter(Boolean), genre: genre(v.labels?.gender) }));
         if (!j.has_more || !j.next_page_token) break; suite = '&next_page_token=' + enc(j.next_page_token);
       }

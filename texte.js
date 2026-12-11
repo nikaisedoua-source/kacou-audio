@@ -36,6 +36,25 @@ function pistes(texte, titre) {
   for (const { n, t } of liste) { const p = preparer(t); if (cur && [...cur].length + [...p].length + 2 > etat.taille || nums.length >= 40) fermer(); cur += (cur ? '\n\n' : '') + p; if (n) nums.push(n); }
   fermer(); return { pistes: r, manque: vrai ? manque : [], versets: vrai ? ver.length : 0 };
 }
+// Versets à mettre à jour : chapitre, verset, texte. Aucun mot n'est perdu : seules les références quittent le texte.
+const suiteVersets = s => { if (!/^\s*\d{1,3}(\s*[-–,]\s*\d{1,3})*\s*$/.test(s)) return ''; const n = s.match(/\d+/g).map(Number); if (n[0] < 1 || n.some((x, i) => i && x <= n[i - 1])) return '';
+  return (!s.includes(',') && n.length === 2 && n[1] - n[0] < 40 ? Array.from({ length: n[1] - n[0] + 1 }, (_, i) => n[0] + i) : n).join('-'); };
+const cassette = c => { const t = c.trim().replace(/\s+/g, ' '), m = /^(?:(?:kacou|kakou|kc)[ .]*)?(\d{1,4})$/i.exec(t); return m ? 'Kacou ' + +m[1] : t; };
+const nomFiche = f => { const c = cassette(f.chapitre), v = suiteVersets(f.verset); return c && v ? `${c}v${v}` : ''; };
+const fiche = (chapitre = '', verset = '', texte = '') => ({ id: crypto.randomUUID(), chapitre, verset, texte });
+function lireVersets(t) {
+  const r = []; let ch = '';
+  for (const l of nettoyer(t).split('\n').map(x => x.trim()).filter(Boolean)) {
+    const d = r.at(-1); let m = /^(?:(?:kacou|kakou|kc)[ .]*(\d{1,4})\s*(?:[,:]|v(?:ers\p{L}*)?\.?)|(\d{1,4})v)\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})*)(?!\d)\s*[.):,]?(?:\s+|$)(.*)$/iu.exec(l);
+    if (m && suiteVersets(m[3])) { ch = 'Kacou ' + +(m[1] || m[2]); r.push(fiche(ch, m[3], m[4])); continue; }
+    if (m = /^(?:kacou|kakou|kc)[ .]*(\d{1,4})\s*[.:]?$/i.exec(l)) { ch = 'Kacou ' + +m[1]; continue; }
+    m = /^(\d{1,3}(?:\s*[-–]\s*\d{1,3})*)\s*[.):]?\s+([^\d\s].*)$/.exec(l);
+    if (m && suiteVersets(m[1]) && (!d || d.chapitre !== ch || +(/\d+$/.exec(d.verset)?.[0]) === parseInt(m[1]) - 1)) { r.push(fiche(ch, m[1], m[2])); continue; }
+    if (!d || d.chapitre !== ch) r.push(fiche(ch, '', l)); else d.texte += (d.texte ? '\n\n' : '') + l;
+  }
+  return r;
+}
+const lecture = f => preparer(etat.reference ? `${cassette(f.chapitre)}, ${f.verset.trim()}.\n\n${f.texte}` : f.texte);
 /// Coupe un texte trop long pour le service, à la fin d'une phrase.
 function couper(t, max, taille = x => [...x].length) {
   const r = []; let cur = '';

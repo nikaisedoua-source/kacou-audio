@@ -5,7 +5,7 @@ const LANGUES_VOIX = [...new Set([...mots('af am ar as az be bg bn bs ca ceb cs 
 const lire = (k, d, o = localStorage) => { try { return JSON.parse(o.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v, o = localStorage) => o.setItem(k, JSON.stringify(v));
 let memoire = {};                                        // clés gardées seulement jusqu'à la fermeture de la page
-const etat = { page: 'guide', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', ...lire('kacou.etat', {}) };
+const etat = { page: 'guide', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', fiches: [], reference: false, ...lire('kacou.etat', {}) };
 const JOURNAL = 'kacou.depenses';
 const auto = () => { for (const l of navigator.languages || []) { const c = code(l); if (LANGUES_APP[c]) return c; } return 'en'; };
 const lng = () => LANGUES_APP[etat.langueApp] ? etat.langueApp : auto();
@@ -57,7 +57,7 @@ const aPrendre = l => l.filter(p => p.ext && !p.pris);
 async function prendre(l) {
   const r = [], eu = []; vivant.refus = '';
   try {
-    for (const p of l) { const a = await audios.lire(p.id); if (a) { r.push({ nom: fichier(p, a.ext), octets: a.octets, mime: MIME[a.ext] }); eu.push(p); } }
+    for (const p of l) { const a = await audios.lire(p.id); if (a) { let nom = fichier(p, a.ext); for (let i = 2; r.some(x => x.nom === nom); i++) nom = fichier({ nom: `${p.nom} (${i})` }, a.ext); r.push({ nom, octets: a.octets, mime: MIME[a.ext] }); eu.push(p); } }
     if (!r.length) throw new Refus(T("Cet audio n'est plus dans l'application."));
     const f = iphone && navigator.canShare ? r.map(x => new File([x.octets], x.nom, { type: x.mime })) : null; let remis = false;
     if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (e) { if (e.name === 'AbortError') return; }
@@ -199,7 +199,7 @@ const Seg = (l, v, f) => h('span', { className: 'seg' }, l.map(([a, b]) => h('bu
 const ext = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t + ' ↗');
 function demander(titre, texte, oui, non = T('Annuler')) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(non, () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
 const pret = l => l.filter(p => p.ext).length;
-const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['voix', 'Voix'], ['compteur', 'Compteur'], ['guide', 'Guide']];
+const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['versets', 'Versets'], ['voix', 'Voix'], ['compteur', 'Compteur'], ['guide', 'Guide']];
 function aller(p) { etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
 let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
 function dessiner() {
@@ -251,6 +251,42 @@ const VUES = {
         h('div', { className: 'liste' }, x.pistes.map(p => h('div', { className: 'piste' }, h('strong', {}, p.nom), ' ', h('small', { className: 'n' }, T('%@ car.', nb([...p.texte].length))), h('div', { style: 'white-space:pre-line' }, p.texte)))),
         h('p', {}, Bt(T('Ajouter au studio') + ' · ' + x.pistes.length, () => { etat.pistes.push(...x.pistes); etat.brouillon = ''; sauver(); aller('studio'); }, 'o')))];
   },
+  versets() {
+    if (!etat.fiches.length) etat.fiches = [fiche()];
+    const coller = t => { const l = lireVersets(t); if (!l.length) return; etat.fiches = [...etat.fiches.filter(f => f.texte.trim() || f.chapitre.trim() || f.verset.trim()), ...l]; vivant.refus = ''; sauver(); peindre(); };
+    const pleines = () => etat.fiches.filter(f => f.texte.trim()), doubles = f => nomFiche(f) && etat.fiches.filter(x => nomFiche(x) === nomFiche(f)).length > 1;
+    const bon = () => pleines().length > 0 && pleines().every(f => nomFiche(f) && !doubles(f)), vues = [];
+    const ok = Bt('', () => {
+      if (!bon() || vivant.occupe) return;
+      for (const f of pleines()) { const n = nomFiche(f), x = etat.pistes.find(p => p.nom === n && !p.ext); if (x) x.texte = lecture(f); else etat.pistes.push({ id: crypto.randomUUID(), nom: n, texte: lecture(f) }); }
+      etat.fiches = [fiche()]; sauver(); aller('studio');
+    }, 'o');
+    const maj = () => { sauver(); for (const v of vues) v(); ok.textContent = T('Ajouter au studio') + ' · ' + pleines().length; ok.disabled = !bon() || vivant.occupe; };
+    const carte = f => {
+      const msg = h('span', { className: 'e' }), n = h('small', {});
+      vues.push(() => {
+        const ch = lecture(f).match(/\S*\p{Nd}\S*/gu) || [], nom = nomFiche(f), vide = !f.texte.trim() && !f.chapitre.trim() && !f.verset.trim();
+        const non = doubles(f) ? T('Ce verset est noté deux fois.') : vide || nom ? '' : cassette(f.chapitre) ? T('Notez le verset : 12, ou 12-14 pour plusieurs.') : T('Notez le chapitre.');
+        msg.textContent = non || nom; msg.className = 'e ' + (non ? 'err' : 'ok'); n.textContent = (ch.length ? '# ' + ch.slice(0, 3).join('  ') + ' · ' : '') + T('%@ car.', nb([...lecture(f)].length)); n.title = ch.length ? T('Ces chiffres seront lus tels quels. Corrigez-les si besoin.') : '';
+      });
+      return P('', h('div', { className: 'l' },
+        h('input', { id: 'c' + f.id, type: 'text', style: 'width:150px', 'aria-label': T('Chapitre'), placeholder: T('Chapitre'), value: f.chapitre, oninput: e => { f.chapitre = e.target.value; maj(); } }),
+        h('input', { id: 'v' + f.id, type: 'text', style: 'width:90px', 'aria-label': T('Verset'), placeholder: T('Verset'), value: f.verset, oninput: e => { f.verset = e.target.value; maj(); } }), msg, n,
+        h('button', { type: 'button', className: 'rond', title: T('Enlever ce verset'), 'aria-label': T('Enlever ce verset'), onclick: () => { etat.fiches = etat.fiches.filter(x => x !== f); sauver(); peindre(); } }, '×')),
+        h('textarea', { id: 't' + f.id, style: 'margin-top:12px;min-height:100px;height:100px', 'aria-label': T('Texte du verset'), placeholder: T('Texte du verset'), value: f.texte, oninput: e => {
+          f.texte = e.target.value; const l = lireVersets(f.texte);
+          if (l.length && l.every(x => x.texte) && (l.length > 1 ? l.every(x => x.chapitre) : l[0].verset && (l[0].chapitre || !f.verset.trim()))) { l[0].id = f.id; for (const x of l) x.chapitre ||= f.chapitre; etat.fiches.splice(etat.fiches.indexOf(f), 1, ...l); sauver(); return peindre(); }
+          maj();
+        } }));
+    };
+    const vue = [h('h1', {}, T('Versets')), h('p', { className: 'sous' }, T('Mettez à jour un ou plusieurs versets : chaque verset devient un audio séparé.')),
+      h('div', { className: 'l', style: 'margin-bottom:16px' }, h('span', { className: 'n e' }, T("Collez vos versets tels quels, par exemple : « Kc.151, 12 Texte du verset ». Le texte n'est ni coupé ni raccourci.")),
+        Bt(T('Coller'), async () => { try { coller(await navigator.clipboard.readText()); } catch { vivant.refus = T("Copiez d'abord un texte."); peindre(); } }),
+        Bt(T('Ajouter un verset'), () => { etat.fiches.push(fiche(etat.fiches.at(-1)?.chapitre)); sauver(); peindre(); })),
+      P('', Coche(T('Lire aussi le chapitre et le verset'), '', etat.reference, v => { etat.reference = v; maj(); })),
+      etat.fiches.map(carte), h('p', {}, ok)];
+    maj(); return vue;
+  },
   voix() {
     const s = S(), r = reg(s.id), fam = [['gratuit', 'Gratuit chaque mois, puis payant'], ['payant', 'Abonnement ou crédits']];
     const choisir = id => { if (vivant.occupe) return; etat.source = id; Object.assign(vivant, { refus: '', cherche: '', genre: '', ailleurs: false }); sauver(); connecter(); };
@@ -298,7 +334,7 @@ const VUES = {
     return [h('h1', {}, T('Kacou Audio')), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')),
       !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
       P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
-      P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES[[2, 3, 1, 1, 0][i]][1])), () => aller(PAGES[[2, 3, 1, 1, 0][i]][0]), i ? '' : 'o')))),
+      P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[1])), () => aller(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[0]), i ? '' : 'o')))),
       P(T('Pas à pas'), (window.GUIDE || []).map(chapitre)),
       P(T('Questions'), h('p', {}, h('strong', {}, T('Puis-je être facturé plus que prévu ?')), h('br'), T("L'application compte avant chaque audio et refuse dès que votre plafond serait dépassé. « Arrêt à zéro crédit » empêche tout dépassement payant.")), h('p', {}, h('strong', {}, T('Avec ou sans perte ?')), h('br'), T('MP3 : petit fichier, parfait pour écouter et partager. WAV ou FLAC : qualité entière, pour le montage. Le choix est dans Voix, « Format du fichier ».')), h('p', { className: 'n' }, T("Vos textes et vos clés restent sur cet appareil. Ils ne sont envoyés qu'au service de voix choisi.")))];
   }
