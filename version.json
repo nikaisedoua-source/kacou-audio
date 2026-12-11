@@ -1,11 +1,11 @@
 {
- "version": "3.1.2",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.2/Kacou-Audio-Mac.dmg",
- "sha256": "4b3049083beee98ea390e8ff71d8662d638c3c37647689333752b791d67f4bd2",
+ "version": "3.1.3",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.3/Kacou-Audio-Mac.dmg",
+ "sha256": "9c593f8c456c9a617e02f865eff159906a8cc787fe365881644b57da71bedf0b",
  "notes": {
-  "fr": "Un bouton reprend les réglages de voix enregistrés sur votre compte ElevenLabs.",
-  "en": "A button brings in the voice settings saved on your ElevenLabs account.",
-  "es": "Un botón recupera los ajustes de voz guardados en su cuenta de ElevenLabs.",
-  "pt": "Um botão recupera os ajustes de voz salvos na sua conta da ElevenLabs."
+  "fr": "Les voix de votre langue sont affichées d'abord, et la liste reste dans son cadre. L'application est en français, anglais, espagnol et portugais.",
+  "en": "Voices for your language now come first, and the list stays in its frame. The app is in English, French, Spanish and Portuguese.",
+  "es": "Las voces de su idioma aparecen primero y la lista permanece en su recuadro. La aplicación está en español, francés, inglés y portugués.",
+  "pt": "As vozes do seu idioma aparecem primeiro e a lista fica no seu quadro. O aplicativo está em português, francês, inglês e espanhol."
  }
 }
