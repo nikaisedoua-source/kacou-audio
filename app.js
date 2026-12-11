@@ -165,6 +165,12 @@ function dessiner() {
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch {} } }
   if (defile) { const l = document.querySelector('.liste'); if (l) l.scrollTop = defile; }
 }
+// Le guide détaillé (guide.js). Les mots entre accolades sont des boutons de l'application.
+const g4 = o => (o?.[lng()] || o?.en || o?.fr || '').replace(/\{([^{}]+)\}/g, (m, k) => T(k));
+const chapitre = c => h('details', { className: 'chap', open: !!chapitre.ouverts[c.titre.fr], ontoggle: e => chapitre.ouverts[c.titre.fr] = e.target.open }, h('summary', {}, h('strong', {}, g4(c.titre)), h('small', {}, g4(c.resume))),
+  h('ol', { className: 'guide' }, c.etapes.map(e => h('li', {}, g4(e)))), c.astuce && h('p', { className: 'n' }, '💡 ' + g4(c.astuce)), c.page && h('p', {}, Bt(T('Ouvrir cette page'), () => aller(c.page))));
+chapitre.ouverts = {};
+const SORTIE = 'https://github.com/nikaisedoua-source/kacou-audio/releases/latest/download/', installee = location.protocol === 'app:';
 const etatBas = () => { const e = document.querySelector('#etat span'); if (e) e.textContent = vivant.info; };
 const VUES = {
   studio() {
@@ -235,8 +241,10 @@ const VUES = {
   guide() {
     const e = [['1. Branchez une voix', "Choisissez un service, ouvrez son site, copiez votre clé et collez-la."], ['2. Fixez votre plafond', "Écrivez combien vous acceptez de dépenser par mois, puis Valider. L'application s'arrête avant de le dépasser."], ['3. Ajoutez un texte', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['4. Soignez la lecture', "Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou."], ['5. Enregistrez', 'Le prix est affiché avant.']];
     return [h('h1', {}, T('Kacou Audio')), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')),
+      !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
       P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
       P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES[[2, 3, 1, 1, 0][i]][1])), () => aller(PAGES[[2, 3, 1, 1, 0][i]][0]), i ? '' : 'o')))),
+      P(T('Pas à pas'), (window.GUIDE || []).map(chapitre)),
       P(T('Questions'), h('p', {}, h('strong', {}, T('Puis-je être facturé plus que prévu ?')), h('br'), T("L'application compte avant chaque audio et refuse dès que votre plafond serait dépassé. « Arrêt à zéro crédit » empêche tout dépassement payant.")), h('p', {}, h('strong', {}, T('Avec ou sans perte ?')), h('br'), T('MP3 : petit fichier, parfait pour écouter et partager. WAV ou FLAC : qualité entière, pour le montage. Le choix est dans Voix, « Format du fichier ».')), h('p', { className: 'n' }, T("Vos textes et vos clés restent sur cet appareil. Ils ne sont envoyés qu'au service de voix choisi.")))];
   }
 };
