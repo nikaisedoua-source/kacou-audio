@@ -1,11 +1,11 @@
 {
- "version": "3.3.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.3.0/Kacou-Audio-Mac.dmg",
- "sha256": "9a70db3f9093893433478d8a520dbe773cdade435d68ead62948f393bc95b962",
+ "version": "3.3.1",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.3.1/Kacou-Audio-Mac.dmg",
+ "sha256": "60ec0d07a56250551ef57f585560c7e3ef5b853090c7d7576036870ba7a5c37a",
  "notes": {
-  "fr": "Nouveau : « Mes voix », des voix gratuites sur votre Mac, avec le ton de votre choix, et même votre propre voix.",
-  "en": "New: “My voices”, free voices on your Mac, with the tone you choose, and even your own voice.",
-  "es": "Nuevo: «Mis voces», voces gratis en su Mac, con el tono que elija, e incluso su propia voz.",
-  "pt": "Novo: “Minhas vozes”, vozes grátis no seu Mac, com o tom que você escolher, e até a sua própria voz."
+  "fr": "Nouveau : une voix maya (yucatèque) dans « Mes voix ».",
+  "en": "New: a Maya (Yucatec) voice in “My voices”.",
+  "es": "Nuevo: una voz maya (yucateca) en «Mis voces».",
+  "pt": "Novo: uma voz maia (iucateque) em “Minhas vozes”."
  }
 }
