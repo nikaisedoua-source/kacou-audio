@@ -1,0 +1,4 @@
+windows/node_modules/
+windows/dist/
+windows/web/
+.DS_Store
