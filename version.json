@@ -1,11 +1,11 @@
 {
- "version": "3.1.5",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.5/Kacou-Audio-Mac.dmg",
- "sha256": "eca4e796d0b9f5fdedb9d7732b0718926d8c565763f5f5e4e2e72b65ba661b95",
+ "version": "3.1.6",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.1.6/Kacou-Audio-Mac.dmg",
+ "sha256": "09d27b15a9ca24fc6ad9ea472162acb765a52681597d666bdbc1d08615bff910",
  "notes": {
-  "fr": "Nouvelle page Versets : un audio séparé pour chaque verset, sans rien enlever au texte. Les voix standard d'ElevenLabs s'affichent toujours.",
-  "en": "New Verses page: a separate audio for each verse, with nothing removed from the text. ElevenLabs standard voices always appear.",
-  "es": "Nueva página Versículos: un audio separado para cada versículo, sin quitar nada del texto. Las voces estándar de ElevenLabs aparecen siempre.",
-  "pt": "Nova página Versículos: um áudio separado para cada versículo, sem tirar nada do texto. As vozes padrão da ElevenLabs aparecem sempre."
+  "fr": "Ajoutez la voix Matthäus à votre propre compte ElevenLabs, avec vos crédits. Nouveau guide : du texte à l'audio, pas à pas.",
+  "en": "Add the Matthäus voice to your own ElevenLabs account, with your credits. New guide: from text to audio, step by step.",
+  "es": "Añada la voz Matthäus a su propia cuenta de ElevenLabs, con sus créditos. Nueva guía: del texto al audio, paso a paso.",
+  "pt": "Adicione a voz Matthäus à sua própria conta ElevenLabs, com seus créditos. Novo guia: do texto ao áudio, passo a passo."
  }
 }
