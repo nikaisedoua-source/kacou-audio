@@ -69,14 +69,24 @@ async function prendre(l) {
 const conseilSafari = () => fragile() && h('p', { className: 'n' }, T('Safari peut effacer vos audios après 7 jours sans visite.') + (iphone ? ' ' + T("Pour les prochains, ajoutez cette page à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».") : ''));
 
 const modele = () => vivant.modeles.find(m => m.id === reg(etat.source).modele) || vivant.modeles[0];
+// Du moins cher au plus cher, entre modèles d'un même service.
+const cherte = m => m.rang ?? m.prix ?? 1;
+function moinsCher(m) { const l = vivant.modeles.filter(offert), bas = Math.min(...l.map(cherte)); return l.includes(m) && !(etat.source === 'google' && reg('google').formule === 'gratuit') && cherte(m) === bas && vivant.modeles.some(x => cherte(x) > bas); }
+function prendreModele(id) { const r = reg(etat.source), v = vivant.voix.find(x => x.id === r.voix); r.modele = id; if (v?.modeles.length && !v.modeles.includes(id)) { r.voix = ''; r.nomVoix = ''; } sauver(); peindre(); }
+function ChoixModele() {
+  const x = Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (etat.source === 'elevenlabs' ? ` (${(m.probable * (vivant.compte?.rapport ?? 1)).toLocaleString(lng(), { maximumFractionDigits: 2 })} ${T('crédit/car.')})` : '') + (moinsCher(m) ? ' · ' + T('le moins cher') : '')]), reg(etat.source).modele, prendreModele);
+  x.disabled = vivant.occupe; x.id = 'modele'; return Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), x);
+}
+// Un modèle qui lit la langue et qui a au moins une voix.
+const offert = m => parle(m) && (!vivant.voix.length || vivant.voix.some(v => !v.modeles.length || v.modeles.includes(m.id) && [v.langue, ...(v.autres || [])].some(l => !l || code(l) === code(etat.langue))));
 const parle = m => !m?.langues || m.langues.some(l => code(l) === code(etat.langue));
 async function connecter() {
   const s = S(), id = s.id, r = reg(id), mien = connecter.tour = (connecter.tour || 0) + 1, encore = () => mien === connecter.tour;
   Object.assign(vivant, { compte: null, modeles: [], voix: [], panne: '', charge: !!cle(id) }); if (!cle(id)) return peindre(); peindre();
   try {
     const c = await s.compte(); if (!encore()) return; vivant.compte = c;
-    const m = await s.modeles(); if (!encore()) return; vivant.modeles = m; if (!m.some(x => x.id === r.modele)) r.modele = m[0]?.id || '';
-    const v = await s.voix(); if (!encore()) return; vivant.voix = v; if (r.voix && !v.some(x => x.id === r.voix)) { r.voix = ''; r.nomVoix = ''; }
+    const m = await s.modeles(); if (!encore()) return; vivant.modeles = m.sort((a, b) => cherte(a) - cherte(b)); const neuf = !m.some(x => x.id === r.modele); if (neuf) r.modele = (m.find(parle) || m[0])?.id || '';
+    const v = await s.voix(); if (!encore()) return; vivant.voix = v; if (neuf) r.modele = m.find(offert)?.id || r.modele; if (r.voix && !v.some(x => x.id === r.voix)) { r.voix = ''; r.nomVoix = ''; }
     sauver();
   } catch (e) { if (encore()) vivant.panne = e.message; }
   if (encore()) { vivant.charge = false; peindre(); }
@@ -214,8 +224,9 @@ const VUES = {
   studio() {
     const l = etat.pistes, s = S(), m = modele(), faire = l.filter(p => !p.ext);
     return [h('h1', {}, T('Studio')), h('p', { className: 'sous' }, l.length ? T('%lld audios prêts sur %lld', pret(l), l.length) : T('Ajoutez un texte pour créer votre première cassette.')),
+      P('', h('div', { className: 'l' }, h('span', { className: 'e' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), Bt(T('Changer de voix'), () => aller('voix'), '', vivant.occupe)), vivant.modeles.length > 0 && ChoixModele()),
       !l.length ? Bt(T('Ajouter un texte'), () => aller('texte'), 'o') : [
-        h('div', { className: 'l' }, h('span', { className: 'e n' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), pret(l) > 0 && Bt(T('Tout télécharger'), () => prendre(l.filter(p => p.ext))),
+        h('div', { className: 'l' }, pret(l) > 0 && Bt(T('Tout télécharger'), () => prendre(l.filter(p => p.ext))),
           faire.length > 0 && Bt(T('Enregistrer') + ' · ' + faire.length, () => enregistrer(l), 'o', vivant.occupe)),
         vivant.info && !vivant.occupe && h('p', { className: 'ok' }, vivant.info),
         aPrendre(l).length ? h('section', { className: 'p alerte', role: 'status' }, h('div', { className: 'l' }, h('div', { className: 'e' }, h('strong', {}, T('Audios pas encore téléchargés : %lld', aPrendre(l).length)), h('p', { className: 'n' }, T("Téléchargez-les maintenant : ils ne sont gardés que dans cette application.")), conseilSafari()), Bt(T('Télécharger'), () => prendre(aPrendre(l)), 'o', vivant.occupe))) : pret(l) > 0 && conseilSafari(),
@@ -257,7 +268,7 @@ const VUES = {
       vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
         h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? [suite(d.ici), d.seules && h('p', { className: 'n' }, T("Aucune voix n'est faite spécialement pour cette langue. Celles-ci peuvent la lire.")), d.montre && !d.seules && h('h3', {}, T("Voix d'autres langues")), d.montre && suite(d.loin)] : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue)))),
         d.loin.length > 0 && !d.seules && !q && h('p', {}, Bt(vivant.ailleurs ? T('Cacher les autres langues') : T("Voir les voix d'autres langues (%lld)", d.loin.length), () => { vivant.ailleurs = !vivant.ailleurs; peindre(); }))),
-      vivant.modeles.length > 0 && P(T('Table de mixage'), Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (s.id === 'elevenlabs' ? ` (${m.prix} ${T('crédit/car.')})` : '')]), r.modele, v => { r.modele = v; sauver(); peindre(); })),
+      vivant.modeles.length > 0 && P(T('Table de mixage'), ChoixModele(),
         s.reglages && h('p', {}, Bt(T('Reprendre mes réglages ElevenLabs'), reprendreReglages, '', !r.voix || vivant.occupe), ' ', h('small', { className: 'n' }, !r.voix ? T("Choisissez d'abord une voix.") : vivant.repris === r.voix ? T('✓ Réglages repris.') : T('Ceux de cette voix, lus sur votre compte. Gratuit.'))),
         s.boutons.map(b => { const o = h('output', { className: 'num', style: 'min-width:52px;text-align:end' }, String(r.boutons[b.id] ?? b.def)); return Ch(T(b.nom), '', h('input', { type: 'range', min: b.min, max: b.max, step: b.pas, value: r.boutons[b.id] ?? b.def, oninput: e => { r.boutons[b.id] = +e.target.value; o.textContent = e.target.value; }, onchange: sauver }), o); }),
         Ch(T('Format du fichier'), '', Sel(s.formats.map(([a, b]) => [a, T(b)]), r.format, v => { r.format = v; sauver(); }))),

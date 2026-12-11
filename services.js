@@ -38,6 +38,8 @@ const V = (id, nom, plus) => ({ id, nom: nom || id, detail: '', langue: '', autr
 const B = (id, nom, min, max, def, pas) => ({ id, nom, min, max, def, pas: pas || (max - min) / 100 });
 const vit = (a, b) => B('vitesse', 'Vitesse', a, b, 1, 0.05);
 const MP3 = 'Avec perte : MP3, léger', WAV = 'Sans perte : WAV', FLAC = 'Sans perte : FLAC';
+// ElevenLabs, par l'API : crédits de l'abonnement divisés par ses caractères « v4 » (elevenlabs.io/pricing et /pricing/api, 11 décembre 2026).
+const RAPPORTS = { starter: 30 / 75, creator: 121 / 275, pro: 600 / 1238, growing_business: 1800 / 3738, scale: 1800 / 3738, business: 6000 / 12375 };
 const Eleven = t => ({ free: T('Gratuit'), growing_business: 'Scale', trial: T('Essai') })[t] || String(t).replace(/_\d.*$/, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
 const SERVICES = {
@@ -54,11 +56,11 @@ const SERVICES = {
       if (f?.next_payment_attempt_unix) d.push([T('Renouvellement'), jour(f.next_payment_attempt_unix * 1000)]);
       if (j.pending_change?.timestamp_seconds) d.push([T('Expire le'), jour(j.pending_change.timestamp_seconds * 1000)]);
       if (j.next_character_count_reset_unix) d.push([T('Crédits rechargés le'), jour(j.next_character_count_reset_unix * 1000)]);
-      return { solde: j.character_limit - j.character_count, total: j.character_limit, formule: Eleven(j.tier), details: d };
+      return { solde: j.character_limit - j.character_count, total: j.character_limit, formule: Eleven(j.tier), rapport: RAPPORTS[j.tier] ?? 1, details: d };
     },
     async modeles() {
       const l = await lireJ(this, '/v1/models');
-      return l.filter(m => m.can_do_text_to_speech !== false && /^[\w-]+$/.test(m.model_id)).map(m => { const p = m.model_rates?.character_cost_multiplier ?? 1, r = m.model_rates?.cost_discount_multiplier ?? 1; return { id: m.model_id, nom: m.name, prix: p * Math.max(1, r), max: m.maximum_text_length_per_request || 5000, langues: (m.languages || []).map(x => x.language_id) }; })
+      return l.filter(m => m.can_do_text_to_speech !== false && /^[\w-]+$/.test(m.model_id)).map(m => { const p = m.model_rates?.character_cost_multiplier ?? 1, r = m.model_rates?.cost_discount_multiplier ?? 1; return { id: m.model_id, nom: m.name, prix: p * Math.max(1, r), probable: p * r, max: m.maximum_text_length_per_request || 5000, langues: (m.languages || []).map(x => x.language_id) }; })
         .sort((a, b) => (b.id === 'eleven_v4_turbo') - (a.id === 'eleven_v4_turbo'));
     },
     async voix() {
@@ -115,7 +117,7 @@ const SERVICES = {
     nom: 'Google Gemini', hote: 'generativelanguage.googleapis.com', page: 'https://aistudio.google.com/api-keys', famille: 'gratuit', unite: 'caractères', resume: 'Plus de 100 langues, avec un palier gratuit.',
     entetes() { return { 'x-goog-api-key': cle('google') }; }, boutons: [], formats: [['', WAV]],
     async compte() { await lireJ(this, '/v1beta/models?pageSize=1'); return {}; },
-    async modeles() { return [{ id: 'gemini-3.8-flash-tts', nom: 'Gemini 3.8 Flash', max: 5000 }, { id: 'gemini-3.8-flash-lite-tts', nom: 'Gemini 3.8 Flash-Lite', max: 5000 }]; },
+    async modeles() { return [{ id: 'gemini-3.8-flash-lite-tts', nom: 'Gemini 3.8 Flash-Lite', max: 5000, rang: 16 }, { id: 'gemini-3.8-flash-tts', nom: 'Gemini 3.8 Flash', max: 5000, rang: 23 }]; },
     async voix() { return mots('Zephyr Puck Charon Kore Fenrir Leda Orus Aoede Callirrhoe Autonoe Enceladus Iapetus Umbriel Algieba Despina Erinome Algenib Rasalgethi Laomedeia Achernar Alnilam Schedar Gacrux Pulcherrima Achird Zubenelgenubi Vindemiatrix Sadachbia Sadaltager Sulafat').sort().map(n => V(n, n)); },
     async parler(d) {
       const j = await payeJ(this, '/v1beta/interactions', { corps: { model: d.modele, input: [{ type: 'user_input', content: [{ type: 'text', text: d.texte }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: d.voix }] } } });
@@ -126,10 +128,10 @@ const SERVICES = {
   googlecloud: {
     nom: 'Google Cloud', hote: 'texttospeech.googleapis.com', page: 'https://console.cloud.google.com/apis/credentials', famille: 'gratuit', unite: 'caractères', resume: "Jusqu'à 4 millions de caractères gratuits.",
     conseil: "Activez d'abord « Cloud Text-to-Speech API » dans votre projet, puis « Créer des identifiants », « Clé API ».",
-    gammes: [['Chirp3-HD', 'Chirp 3 HD'], ['Neural2', 'Neural2'], ['Wavenet', 'WaveNet'], ['Standard', 'Standard'], ['Studio', 'Studio']],
+    gammes: [['Chirp3-HD', 'Chirp 3 HD', 30], ['Neural2', 'Neural2', 16], ['Wavenet', 'WaveNet', 4], ['Standard', 'Standard', 4], ['Studio', 'Studio', 160]],
     entetes() { return { 'x-goog-api-key': cle('googlecloud') }; }, boutons: [vit(.25, 2), B('hauteur', 'Hauteur', -20, 20, 0, 1), B('volume', 'Volume', -16, 16, 0, 1)], formats: [['', MP3], ['LINEAR16', WAV]],
     async compte() { await this.voix(); return {}; },
-    async modeles() { return this.gammes.map(([id, nom]) => ({ id, nom, max: 4000, octets: true })); },
+    async modeles() { return this.gammes.map(([id, nom, rang]) => ({ id, nom, rang, max: 4000, octets: true })); },
     async voix() {
       const j = await lireJ(this, '/v1/voices');
       return (j.voices || []).flatMap(v => { const g = this.gammes.find(x => v.name.includes('-' + x[0] + '-')); return g ? [V(v.name, g[0] + ' ' + v.name.split('-' + g[0] + '-').at(-1), { detail: v.languageCodes[0], langue: v.languageCodes[0], autres: v.languageCodes.slice(1), genre: genre(v.ssmlGender), modeles: [g[0]] })] : []; });
@@ -161,7 +163,7 @@ const SERVICES = {
     langues: mots('ar zh nl en fr de he hi it ja ko pl pt ru es af sq am hy as az eu be bn bg my yue ca ceb hr cs da et fil fi gl ka el gu ht hu is id jv kn kk lo lv lt lb mk mg ms ml mr mn ne uz nb or ps fa pa ro sr sd si sk sl sw sv ta te th tr uk ur vi cy'),
     entetes() { return { Authorization: 'Basic ' + cle('inworld') }; }, boutons: [vit(.5, 1.5)], formats: [['', MP3], ['LINEAR16', WAV]],
     async compte() { await lireJ(this, '/voices/v1/voices?pageSize=1'); return {}; },
-    async modeles() { return [['inworld-tts-2', 'Inworld TTS 2'], ['inworld-tts-2-flash', 'Inworld TTS 2 Flash']].map(([id, nom]) => ({ id, nom, max: 2000, langues: this.langues })); },
+    async modeles() { return [['inworld-tts-2-flash', 'Inworld TTS 2 Flash', 15], ['inworld-tts-2', 'Inworld TTS 2', 25]].map(([id, nom, rang]) => ({ id, nom, rang, max: 2000, langues: this.langues })); },
     async voix() { const j = await lireJ(this, '/voices/v1/voices?pageSize=2000'); return (j.voices || []).map(v => V(v.voiceId, v.displayName, { detail: [nomLangue(v.languageCode), ...(v.tags || []).slice(0, 3)].join(', '), origine: v.languageCode || '', genre: genre(v.gender) })); },
     async extrait(v, m) { return b64((await lireJ(this, `/tts/v1/voice:preview?voice_id=${enc(v.id)}&model_id=${enc(m)}`)).audioContent, this.nom); },
     async parler(d) { const j = await payeJ(this, '/tts/v1/voice', { corps: { text: d.texte, voiceId: d.voix, modelId: d.modele, language: d.langue, audioConfig: { audioEncoding: d.format || 'MP3', speakingRate: d.vitesse } } }); return { son: b64(j.audioContent, this.nom), cout: j.usage?.processedCharactersCount }; }
@@ -174,7 +176,7 @@ const SERVICES = {
     pire: t => [...t].length + CJK(t), boutons: [vit(.5, 2), B('hauteur', 'Hauteur', -12, 12, 0, 1), B('volume', 'Volume', .1, 10, 1)], formats: [['', MP3], ['flac', FLAC]],
     verifier(j, paye) { const b = j.base_resp || {}; if (!b.status_code) return j; if ([1004, 2049].includes(b.status_code)) throw new Refus(T("%@ a refusé la clé. Vérifiez qu'elle est complète et autorisée.\n%@", this.nom, '')); if (b.status_code === 1008) throw new Refus(T('Votre crédit %@ est épuisé.', this.nom)); throw new Refus(T('MiniMax a refusé (%@) : %@', b.status_code, b.status_msg || ''), paye && [1000, 1001].includes(b.status_code)); },
     async compte() { await this.voix(); return {}; },
-    async modeles() { return [['speech-2.8-turbo', 'Speech 2.8 Turbo'], ['speech-2.8-hd', 'Speech 2.8 HD']].map(([id, nom]) => ({ id, nom, max: 9000, langues: this.langues })); },
+    async modeles() { return [['speech-2.8-turbo', 'Speech 2.8 Turbo', 60], ['speech-2.8-hd', 'Speech 2.8 HD', 100]].map(([id, nom, rang]) => ({ id, nom, rang, max: 9000, langues: this.langues })); },
     async voix() { const j = this.verifier(await lireJ(this, '/v1/get_voice', { corps: { voice_type: 'all' } })), ici = this.noms[code(etat.langue)] || '?'; return ['system_voice', 'voice_cloning', 'voice_generation'].flatMap(c => (j[c] || []).map(v => V(v.voice_id, v.voice_name, { detail: (v.description?.[0] || '').slice(0, 60), langue: v.voice_id.startsWith(ici) ? etat.langue : '', dernier: !v.voice_id.startsWith(ici), genre: /emale|oman/.test(v.voice_id) ? 'f' : /ale/.test(v.voice_id) ? 'h' : '' }))); },
     async parler(d) {
       const j = this.verifier(await payeJ(this, '/v1/t2a_v2', { corps: { model: d.modele, text: d.texte, stream: false, output_format: 'hex', language_boost: this.noms[code(d.langue)] || 'auto', voice_setting: { voice_id: d.voix, speed: d.vitesse, vol: d.r('volume', 1), pitch: Math.round(d.r('hauteur', 0)) }, audio_setting: { sample_rate: 32000, bitrate: 128000, format: d.format || 'mp3', channel: 1 } } }), true);
@@ -197,7 +199,7 @@ const SERVICES = {
     entetes() { return { Authorization: 'Bearer ' + cle('fish') }; }, pire: t => new TextEncoder().encode(t).length,
     gratuit: m => m === 's3-pro-free', boutons: [vit(.5, 2), B('temperature', 'Température', 0, 1, .7), B('topp', 'Top P', 0, 1, .7), B('volume', 'Volume', -20, 20, 0, 1)], formats: [['', MP3], ['wav', WAV]],
     async compte() { const j = await lireJ(this, '/wallet/self/api-credit'), v = j.available_credit ?? j.credit; return { details: v != null ? [[T('Crédit restant'), argent(v)]] : [] }; },
-    async modeles() { return [['s3-pro-free', 'S3 Pro gratuit'], ['s3-pro', 'S3 Pro'], ['drama-3', 'Drama 3']].map(([id, nom]) => ({ id, nom, max: 5000, langues: this.langues })); },
+    async modeles() { return [['s3-pro-free', 'S3 Pro gratuit', 0], ['s3-pro', 'S3 Pro', 15], ['drama-3', 'Drama 3', 50]].map(([id, nom, rang]) => ({ id, nom, rang, max: 5000, langues: this.langues })); },
     async voix() { const r = []; for (const f of ['&self=true', '&language=' + enc(code(etat.langue))]) for (const v of (await lireJ(this, '/model?page_size=100' + f)).items || []) if (!r.some(x => x.id === v._id)) r.push(V(v._id, v.title, { detail: (v.description || '').slice(0, 60), langue: f.includes('self') ? '' : v.languages?.[0] || '', autres: v.languages || [], apercu: https(v.samples?.[0]?.audio) })); return r; },
     async parler(d) { const c = { text: d.texte, reference_id: d.voix, format: d.format || 'mp3', mp3_bitrate: 128, temperature: d.r('temperature', .7), top_p: d.r('topp', .7), prosody: { speed: d.vitesse, volume: d.r('volume', 0) } }; if (d.connue) c.language = code(d.langue); return { son: await octets(this, '/v1/tts', { corps: c, entetes: { model: d.modele } }) }; }
   },
