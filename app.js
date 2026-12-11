@@ -1,13 +1,13 @@
 'use strict';
 // Kacou Audio, version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
-const LANGUES_APP = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', it: 'Italiano', ar: 'العربية', ru: 'Русский', 'zh-Hans': '简体中文', hi: 'हिन्दी', id: 'Bahasa Indonesia', ja: '日本語', ko: '한국어', tr: 'Türkçe' };
+const LANGUES_APP = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português' };
 const LANGUES_VOIX = [...new Set([...mots('af am ar as az be bg bn bs ca ceb cs cy da de el en es et eu fa fi fil fr ga gl gu ha he hi hr hu hy id ig is it ja jv ka kk km kn ko ky la lb ln lo lt lv mg mk ml mn mr ms my ne nl no or pa pl ps pt ro ru rw sd si sk sl sm sn so sq sr st su sv sw ta te tg th ti tk tn tr ts tt uk ur uz vi wo xh yo yue zh zu bm bci dyu ee ewo ff fon kg lg lu lua sg')])];
 const lire = (k, d, o = localStorage) => { try { return JSON.parse(o.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v, o = localStorage) => o.setItem(k, JSON.stringify(v));
 let memoire = {};                                        // clés gardées seulement jusqu'à la fermeture de la page
 const etat = { page: 'guide', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', ...lire('kacou.etat', {}) };
 const JOURNAL = 'kacou.depenses';
-const auto = () => { for (const l of navigator.languages || []) { if (/^zh/i.test(l)) return 'zh-Hans'; const c = code(l); if (LANGUES_APP[c]) return c; } return 'fr'; };
+const auto = () => { for (const l of navigator.languages || []) { const c = code(l); if (LANGUES_APP[c]) return c; } return 'en'; };
 const lng = () => LANGUES_APP[etat.langueApp] ? etat.langueApp : auto();
 function T(k, ...a) { let i = 0; const s = (window.LANGUES?.[lng()] || {})[k] || k; return a.length ? s.replace(/%(?:(\d+)\$)?(@|lld)|%%/g, (m, n) => m === '%%' ? '%' : String(a[n ? n - 1 : i++] ?? '')) : s; }
 const nb = n => Math.round(n).toLocaleString(lng()), jour = m => new Date(m).toLocaleDateString(lng(), { dateStyle: 'long' }), argent = n => (+n).toLocaleString(lng(), { style: 'currency', currency: 'USD' });
@@ -48,6 +48,25 @@ const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac' }, liens 
 const lien = async p => { if (liens[p.id]) return liens[p.id]; const a = await audios.lire(p.id); return a ? liens[p.id] = URL.createObjectURL(new Blob([a.octets], { type: MIME[a.ext] })) : ''; };
 const fichier = (p, ext) => p.nom.replace(/[\/\\:*?"<>|\u0000-\u001f]/g, ' ').trim() + '.' + ext;
 function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+// Safari efface les données d'un site après 7 jours sans visite, sauf si la page est sur l'écran d'accueil ou dans le Dock.
+// https://webkit.org/tracking-prevention/
+const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const fragile = () => (iphone || /^((?!chrome|chromium|android|edg|electron).)*safari/i.test(navigator.userAgent)) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+const aPrendre = l => l.filter(p => p.ext && !p.pris);
+/// Remet les audios à la personne. Sur iPhone et iPad : la fenêtre de partage, d'où l'on enregistre dans Fichiers.
+async function prendre(l) {
+  const r = [], eu = []; vivant.refus = '';
+  try {
+    for (const p of l) { const a = await audios.lire(p.id); if (a) { r.push({ nom: fichier(p, a.ext), octets: a.octets, mime: MIME[a.ext] }); eu.push(p); } }
+    if (!r.length) throw new Refus(T("Cet audio n'est plus dans l'application."));
+    const f = iphone && navigator.canShare ? r.map(x => new File([x.octets], x.nom, { type: x.mime })) : null; let remis = false;
+    if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (e) { if (e.name === 'AbortError') return; }
+    if (!remis) r.length === 1 ? telecharger(new Blob([r[0].octets], { type: r[0].mime }), r[0].nom) : telecharger(zip(r), (etat.nom || 'Kacou Audio') + '.zip');
+    for (const p of eu) p.pris = true; sauver();
+  } catch (e) { vivant.refus = e.message; }
+  peindre();
+}
+const conseilSafari = () => fragile() && h('p', { className: 'n' }, T('Safari peut effacer vos audios après 7 jours sans visite.') + (iphone ? ' ' + T("Pour les prochains, ajoutez cette page à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».") : ''));
 
 const modele = () => vivant.modeles.find(m => m.id === reg(etat.source).modele) || vivant.modeles[0];
 const parle = m => !m?.langues || m.langues.some(l => code(l) === code(etat.langue));
@@ -95,6 +114,12 @@ async function payer(nom, texte) {
   let u; try { u = recoller(sons); } catch (x) { u = sons[0]; vivant.refus = x.message; }
   return { octets: u, ext: type(u), trop: !libre && vrai > pire ? [vrai, pire] : null };
 }
+/// Les voix de la langue de lecture d'abord ; celles qui viennent d'une autre langue, seulement sur demande.
+function rangerVoix(l, choisie, tout) {
+  const loinDIci = v => { const o = [].concat(v.origine || []); return v.dernier || o.length > 0 && !o.some(x => code(x) === code(etat.langue)); };
+  const loin = l.filter(v => loinDIci(v) && v.id !== choisie), ici = l.filter(v => !loin.includes(v)), seules = !l.some(v => !loinDIci(v));
+  return { ici: [...ici.filter(loinDIci), ...ici.filter(v => !loinDIci(v))], loin, seules: seules && loin.length > 0, montre: (tout || seules) && loin.length > 0 };
+}
 const seul = async f => navigator.locks ? navigator.locks.request('kacou', { ifAvailable: true }, l => l ? f() : Promise.reject(new Refus(T('Une génération est déjà en cours avec ce profil.')))) : f();
 async function enregistrer(l) {
   const s = S(), m = modele(); l = l.filter(p => !p.ext && p.texte.trim());
@@ -103,6 +128,9 @@ async function enregistrer(l) {
   const pire = gratuit() ? 0 : l.reduce((n, p) => n + s.pire(p.texte, m) + (s.id === 'cartesia' ? 10 * Math.ceil(p.texte.length / 4500) : 0), 0), r = reg(s.id), max = r.parFois != null ? Math.min(pire, r.parFois) : pire;
   const non = pire && refus(0); if (non) { vivant.refus = non; return peindre(); }
   const oui = await demander(T('Pistes à enregistrer : %lld', l.length), gratuit() ? T('gratuit') : T('Jamais plus de') + ' ' + nb(max) + ' ' + T(s.unite) + (parle(m) ? '' : '\n' + T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue))), T('Enregistrer')); if (!oui) return;
+  // Vérifié AVANT de payer : le navigateur accepte-t-il de garder un audio ?
+  try { await audios.mettre('place', { octets: new Uint8Array(1) }); await audios.ote('place'); } catch { vivant.refus = T("Ce navigateur ne peut pas garder d'audio. Rien n'a été dépensé."); return peindre(); }
+  navigator.storage?.persist?.(); const neufs = [];
   Object.assign(vivant, { occupe: true, stop: false, refus: '', accepte: max, engage: 0 }); peindre();
   try {
     await seul(async () => {
@@ -110,7 +138,9 @@ async function enregistrer(l) {
       const tri = [...l].sort((a, b) => a.texte.length - b.texte.length);   // le plus petit d'abord : il sert d'essai
       for (const [i, p] of tri.entries()) {
         if (vivant.stop) break; vivant.info = T('Enregistrement %lld sur %lld : %@', i + 1, l.length, p.nom); etatBas();
-        const x = await payer(p.nom, p.texte); await audios.mettre(p.id, x); p.ext = x.ext; sauver(); peindre();
+        const x = await payer(p.nom, p.texte);
+        try { await audios.mettre(p.id, x); } catch { telecharger(new Blob([x.octets], { type: MIME[x.ext] }), fichier(p, x.ext)); throw new Refus(T("Plus de place sur cet appareil : l'audio payé a été téléchargé. Libérez de la place avant de continuer.")); }
+        p.ext = x.ext; p.pris = false; neufs.push(p); sauver(); peindre();
         if (x.trop) throw new Refus(T("%@ a coûté %@ %@ au lieu de %@ au maximum. J'arrête pour protéger votre compte.", p.nom, nb(x.trop[0]), T(s.unite), nb(x.trop[1])));
         if (s.id === 'elevenlabs') { const a = vivant.compte.solde, c = await taire(s.compte()); if (c) { vivant.compte = c; if (c.solde < a - Math.max(5, a * .02) && i + 1 < l.length) throw new Refus(T('Le solde a baissé de %@ crédits sans cette application : une autre personne ou un autre site utilise ce compte. J\'arrête par sécurité.', nb(a - c.solde))); } }
       }
@@ -118,6 +148,7 @@ async function enregistrer(l) {
     vivant.info = T('Dépensé : %@ %@.', nb(vivant.engage), T(s.unite));
   } catch (e) { vivant.refus = e.message; }
   vivant.occupe = false; vivant.accepte = null; peindre();
+  if (neufs.length && await demander(T('Audios prêts : %lld', neufs.length), T("Téléchargez-les maintenant : ils ne sont gardés que dans cette application.") + (fragile() ? '\n' + T('Safari peut effacer vos audios après 7 jours sans visite.') : ''), T('Télécharger'), T('Plus tard'))) prendre(neufs);
 }
 // Écouter une voix avant de la choisir
 const lecteur = new Audio(); lecteur.onended = lecteur.onerror = () => { vivant.joue = ''; peindre(); };
@@ -156,13 +187,13 @@ const Coche = (nom, aide, v, f) => Ch(nom, aide, h('input', { type: 'checkbox', 
 const Sel = (l, v, f) => h('select', { style: 'width:auto;max-width:100%', onchange: e => f(e.target.value) }, l.map(([a, b]) => h('option', { value: a, selected: a === v }, b)));
 const Seg = (l, v, f) => h('span', { className: 'seg' }, l.map(([a, b]) => h('button', { type: 'button', 'aria-pressed': String(a === v), onclick: () => f(a) }, b)));
 const ext = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t + ' ↗');
-function demander(titre, texte, oui) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(T('Annuler'), () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
+function demander(titre, texte, oui, non = T('Annuler')) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(non, () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
 const pret = l => l.filter(p => p.ext).length;
 const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['voix', 'Voix'], ['compteur', 'Compteur'], ['guide', 'Guide']];
 function aller(p) { etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
 let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
 function dessiner() {
-  document.documentElement.lang = lng(); document.documentElement.dir = lng() === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = lng(); 
   const f = document.activeElement, id = f?.id, pos = [f?.selectionStart, f?.selectionEnd], defile = document.querySelector('.liste')?.scrollTop;
   const s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter');
   document.getElementById('app').replaceChildren(
@@ -184,13 +215,14 @@ const VUES = {
     const l = etat.pistes, s = S(), m = modele(), faire = l.filter(p => !p.ext);
     return [h('h1', {}, T('Studio')), h('p', { className: 'sous' }, l.length ? T('%lld audios prêts sur %lld', pret(l), l.length) : T('Ajoutez un texte pour créer votre première cassette.')),
       !l.length ? Bt(T('Ajouter un texte'), () => aller('texte'), 'o') : [
-        h('div', { className: 'l' }, h('span', { className: 'e n' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), pret(l) > 0 && Bt(T('Tout télécharger'), async () => { const r = []; for (const p of l) if (p.ext) { const a = await audios.lire(p.id); if (a) r.push({ nom: fichier(p, a.ext), octets: a.octets }); } telecharger(zip(r), (etat.nom || 'Kacou Audio') + '.zip'); }),
+        h('div', { className: 'l' }, h('span', { className: 'e n' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), pret(l) > 0 && Bt(T('Tout télécharger'), () => prendre(l.filter(p => p.ext))),
           faire.length > 0 && Bt(T('Enregistrer') + ' · ' + faire.length, () => enregistrer(l), 'o', vivant.occupe)),
         vivant.info && !vivant.occupe && h('p', { className: 'ok' }, vivant.info),
+        aPrendre(l).length ? h('section', { className: 'p alerte', role: 'status' }, h('div', { className: 'l' }, h('div', { className: 'e' }, h('strong', {}, T('Audios pas encore téléchargés : %lld', aPrendre(l).length)), h('p', { className: 'n' }, T("Téléchargez-les maintenant : ils ne sont gardés que dans cette application.")), conseilSafari()), Bt(T('Télécharger'), () => prendre(aPrendre(l)), 'o', vivant.occupe))) : pret(l) > 0 && conseilSafari(),
         P('', l.map(p => h('div', { className: 'piste' }, h('div', { className: 'l' }, h('strong', { className: 'e' }, p.nom), h('small', {}, p.ext ? h('span', { className: 'ok' }, p.ext.toUpperCase()) : T('%@ car.', nb([...p.texte].length)) + (m && !gratuit() ? ' · ≤ ' + nb(s.pire(p.texte, m)) + ' ' + T(s.unite) : '')),
-          p.ext && Bt(T('Télécharger'), async () => { const a = await audios.lire(p.id); if (a) telecharger(new Blob([a.octets], { type: MIME[a.ext] }), fichier(p, a.ext)); }), !p.ext && Bt(T('Enregistrer'), () => enregistrer([p]), '', vivant.occupe),
+          p.ext && Bt(T('Télécharger'), () => prendre([p])), !p.ext && Bt(T('Enregistrer'), () => enregistrer([p]), '', vivant.occupe),
           h('button', { type: 'button', className: 'rond', title: T('Supprimer'), 'aria-label': T('Supprimer') + ' ' + p.nom, disabled: vivant.occupe, onclick: async () => { if (p.ext && !await demander(T('Supprimer') + ' ?', p.nom, T('Supprimer'))) return; await audios.ote(p.id); etat.pistes = etat.pistes.filter(x => x !== p); sauver(); peindre(); } }, '×')),
-          p.ext ? (() => { const a = h('audio', { controls: true, preload: 'none' }); lien(p).then(u => a.src = u); return a; })() : h('details', { open: p.ouvert, ontoggle: e => p.ouvert = e.target.open }, h('summary', { className: 'n' }, T('Corriger le texte')), h('textarea', { 'aria-label': p.nom, value: p.texte, oninput: e => { p.texte = e.target.value; sauver(); }, disabled: vivant.occupe })))))]];
+          p.ext ? (() => { const a = h('audio', { controls: true, preload: 'none' }); lien(p).then(u => u ? a.src = u : a.replaceWith(h('p', { className: 'n' }, T("Cet audio n'est plus dans l'application.")))); return a; })() : h('details', { open: p.ouvert, ontoggle: e => p.ouvert = e.target.open }, h('summary', { className: 'n' }, T('Corriger le texte')), h('textarea', { 'aria-label': p.nom, value: p.texte, oninput: e => { p.texte = e.target.value; sauver(); }, disabled: vivant.occupe })))))]];
   },
   texte() {
     const ouvrir = async f => { try { etat.brouillon = await lireFichier(f); if (!etat.nom) etat.nom = f.name.replace(/\.[^.]+$/, ''); vivant.refus = ''; sauver(); } catch (e) { vivant.refus = e.message; } peindre(); };
@@ -210,17 +242,21 @@ const VUES = {
   },
   voix() {
     const s = S(), r = reg(s.id), fam = [['gratuit', 'Gratuit chaque mois, puis payant'], ['payant', 'Abonnement ou crédits']];
-    const choisir = id => { if (vivant.occupe) return; etat.source = id; Object.assign(vivant, { refus: '', cherche: '', genre: '' }); sauver(); connecter(); };
-    const q = vivant.cherche.toLocaleLowerCase(), l = vivant.voix.filter(v => (!q || (v.nom + ' ' + v.detail).toLocaleLowerCase().includes(q)) && (!vivant.genre || v.genre === vivant.genre) && (!v.modeles.length || v.modeles.includes(r.modele)) && (!v.langue || [v.langue, ...v.autres].some(x => code(x) === code(etat.langue)))).sort((a, b) => !!a.dernier - !!b.dernier);
+    const choisir = id => { if (vivant.occupe) return; etat.source = id; Object.assign(vivant, { refus: '', cherche: '', genre: '', ailleurs: false }); sauver(); connecter(); };
+    const q = vivant.cherche.toLocaleLowerCase(), l = vivant.voix.filter(v => (!q || (v.nom + ' ' + v.detail).toLocaleLowerCase().includes(q)) && (!vivant.genre || v.genre === vivant.genre) && (!v.modeles.length || v.modeles.includes(r.modele)) && (!v.langue || [v.langue, ...v.autres].some(x => code(x) === code(etat.langue))));
+    const d = rangerVoix(l, r.voix, vivant.ailleurs || !!q);
+    const carte = v => h('div', { className: 'v', 'data-on': r.voix === v.id },
+          (v.apercu || s.extrait) && !v.muet && h('button', { type: 'button', className: 'rond', title: T('Écouter, gratuit'), 'aria-label': T('Écouter %@', v.nom), onclick: () => ecouter(v) }, vivant.joue === v.id ? '■' : '▶'),
+          h('button', { type: 'button', className: 'rond a', title: T('Écouter, quelques caractères'), 'aria-label': T('Écouter %@', v.nom) + ' ' + nomLangue(etat.langue), disabled: vivant.occupe, onclick: () => ecouterIci(v) }, code(etat.langue).toUpperCase()),
+          h('div', { className: 'e' }, v.nom, h('small', {}, v.detail)), r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe));
+    const suite = (x, n = 200) => [x.slice(0, n).map(carte), x.length > n && h('p', { className: 'n' }, T('Et %lld autres : utilisez la recherche.', x.length - n))];
     return [h('h1', {}, T('Voix')), h('p', { className: 'sous' }, T('Choisissez un service, connectez votre compte, puis votre voix.')),
       fam.map(([k, n]) => [h('h2', {}, T(n)), h('div', { className: 'g', style: 'margin-bottom:18px' }, Object.values(SERVICES).filter(x => x.famille === k).map(x => { const non = x.langues && !x.langues.some(y => code(y) === code(etat.langue)); return h('button', { type: 'button', className: 's', 'aria-pressed': String(x === s), 'data-non': non, onclick: () => choisir(x.id) }, h('strong', {}, x.nom), h('small', {}, non ? T('sans %@', nomLangue(etat.langue)) : cle(x.id) ? T('connecté') : T('à connecter'))); }))]),
       P(T('Langue de lecture'), Sel(LANGUES_VOIX.map(x => [x, nomLangue(x)]).sort((a, b) => a[1].localeCompare(b[1], lng())), etat.langue, v => { etat.langue = v; sauver(); connecter(); })),
       cle(s.id) ? null : VUES.cle(s, r), vivant.charge && h('p', {}, T('Recherche des voix…')), vivant.panne && h('p', { className: 'err' }, vivant.panne),
       vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
-        h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? l.slice(0, 200).map(v => h('div', { className: 'v', 'data-on': r.voix === v.id },
-          (v.apercu || s.extrait) && !v.muet && h('button', { type: 'button', className: 'rond', title: T('Écouter, gratuit'), 'aria-label': T('Écouter %@', v.nom), onclick: () => ecouter(v) }, vivant.joue === v.id ? '■' : '▶'),
-          h('button', { type: 'button', className: 'rond a', title: T('Écouter, quelques caractères'), 'aria-label': T('Écouter %@', v.nom) + ' ' + nomLangue(etat.langue), disabled: vivant.occupe, onclick: () => ecouterIci(v) }, code(etat.langue).toUpperCase()),
-          h('div', { className: 'e' }, v.nom, h('small', {}, v.detail)), r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe))) : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue))), l.length > 200 && h('p', { className: 'n' }, T('Et %lld autres : utilisez la recherche.', l.length - 200)))),
+        h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? [suite(d.ici), d.seules && h('p', { className: 'n' }, T("Aucune voix n'est faite spécialement pour cette langue. Celles-ci peuvent la lire.")), d.montre && !d.seules && h('h3', {}, T("Voix d'autres langues")), d.montre && suite(d.loin)] : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue)))),
+        d.loin.length > 0 && !d.seules && !q && h('p', {}, Bt(vivant.ailleurs ? T('Cacher les autres langues') : T("Voir les voix d'autres langues (%lld)", d.loin.length), () => { vivant.ailleurs = !vivant.ailleurs; peindre(); }))),
       vivant.modeles.length > 0 && P(T('Table de mixage'), Ch(T('Modèle'), parle(modele()) ? '' : T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue)), Sel(vivant.modeles.map(m => [m.id, T(m.nom) + (s.id === 'elevenlabs' ? ` (${m.prix} ${T('crédit/car.')})` : '')]), r.modele, v => { r.modele = v; sauver(); peindre(); })),
         s.reglages && h('p', {}, Bt(T('Reprendre mes réglages ElevenLabs'), reprendreReglages, '', !r.voix || vivant.occupe), ' ', h('small', { className: 'n' }, !r.voix ? T("Choisissez d'abord une voix.") : vivant.repris === r.voix ? T('✓ Réglages repris.') : T('Ceux de cette voix, lus sur votre compte. Gratuit.'))),
         s.boutons.map(b => { const o = h('output', { className: 'num', style: 'min-width:52px;text-align:end' }, String(r.boutons[b.id] ?? b.def)); return Ch(T(b.nom), '', h('input', { type: 'range', min: b.min, max: b.max, step: b.pas, value: r.boutons[b.id] ?? b.def, oninput: e => { r.boutons[b.id] = +e.target.value; o.textContent = e.target.value; }, onchange: sauver }), o); }),

@@ -65,7 +65,7 @@ const SERVICES = {
       const r = []; let suite = '';
       for (let i = 0; i < 10; i++) {
         const j = await lireJ(this, '/v2/voices?page_size=100&include_custom_rates=false' + suite);
-        for (const v of j.voices || []) if (/^\w+$/.test(v.voice_id)) r.push(V(v.voice_id, v.name, { detail: [v.labels?.gender, v.labels?.age, v.labels?.accent].filter(Boolean).join(', '), apercu: https(v.preview_url), genre: genre(v.labels?.gender) }));
+        for (const v of j.voices || []) if (/^\w+$/.test(v.voice_id)) r.push(V(v.voice_id, v.name, { detail: [v.labels?.gender, v.labels?.age, v.labels?.accent].filter(Boolean).join(', '), apercu: https(v.preview_url), origine: [v.labels?.language, ...(v.verified_languages || []).map(x => x.language)].filter(Boolean), genre: genre(v.labels?.gender) }));
         if (!j.has_more || !j.next_page_token) break; suite = '&next_page_token=' + enc(j.next_page_token);
       }
       return r;
@@ -162,7 +162,7 @@ const SERVICES = {
     entetes() { return { Authorization: 'Basic ' + cle('inworld') }; }, boutons: [vit(.5, 1.5)], formats: [['', MP3], ['LINEAR16', WAV]],
     async compte() { await lireJ(this, '/voices/v1/voices?pageSize=1'); return {}; },
     async modeles() { return [['inworld-tts-2', 'Inworld TTS 2'], ['inworld-tts-2-flash', 'Inworld TTS 2 Flash']].map(([id, nom]) => ({ id, nom, max: 2000, langues: this.langues })); },
-    async voix() { const j = await lireJ(this, '/voices/v1/voices?pageSize=2000'); return (j.voices || []).map(v => V(v.voiceId, v.displayName, { detail: [nomLangue(v.languageCode), ...(v.tags || []).slice(0, 3)].join(', '), genre: genre(v.gender) })); },
+    async voix() { const j = await lireJ(this, '/voices/v1/voices?pageSize=2000'); return (j.voices || []).map(v => V(v.voiceId, v.displayName, { detail: [nomLangue(v.languageCode), ...(v.tags || []).slice(0, 3)].join(', '), origine: v.languageCode || '', genre: genre(v.gender) })); },
     async extrait(v, m) { return b64((await lireJ(this, `/tts/v1/voice:preview?voice_id=${enc(v.id)}&model_id=${enc(m)}`)).audioContent, this.nom); },
     async parler(d) { const j = await payeJ(this, '/tts/v1/voice', { corps: { text: d.texte, voiceId: d.voix, modelId: d.modele, language: d.langue, audioConfig: { audioEncoding: d.format || 'MP3', speakingRate: d.vitesse } } }); return { son: b64(j.audioContent, this.nom), cout: j.usage?.processedCharactersCount }; }
   },
