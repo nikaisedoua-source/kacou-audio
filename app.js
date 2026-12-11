@@ -86,7 +86,7 @@ async function connecter() {
   try {
     const c = await s.compte(); if (!encore()) return; vivant.compte = c;
     const m = await s.modeles(); if (!encore()) return; vivant.modeles = m.sort((a, b) => cherte(a) - cherte(b)); const neuf = !m.some(x => x.id === r.modele); if (neuf) r.modele = (m.find(parle) || m[0])?.id || '';
-    const v = await s.voix(); if (!encore()) return; vivant.voix = v; if (neuf) r.modele = m.find(offert)?.id || r.modele; if (r.voix && !v.some(x => x.id === r.voix)) { r.voix = ''; r.nomVoix = ''; }
+    const v = await s.voix(); if (!encore()) return; for (const x of r.clones || []) if (!v.some(y => y.id === x.id)) v.unshift(V(x.id, x.nom, { detail: T('voix clonée') })); vivant.voix = v; if (neuf) r.modele = m.find(offert)?.id || r.modele; if (r.voix && !v.some(x => x.id === r.voix)) { r.voix = ''; r.nomVoix = ''; }
     sauver();
   } catch (e) { if (encore()) vivant.panne = e.message; }
   if (encore()) { vivant.charge = false; peindre(); }
@@ -102,6 +102,29 @@ async function reprendreReglages() {
   vivant.refus = '';
   try { const g = await s.reglages(v); if (S() !== s || r.voix !== v || vivant.occupe) return; Object.assign(r.boutons, g.boutons); r.renfort = g.renfort; vivant.repris = v; sauver(); } catch (e) { vivant.refus = e.message; }
   peindre();
+}
+/// Crée une voix clonée sur le compte de la personne, puis la choisit. Aucun audio n'est fabriqué.
+const EQUIPE = { nom: 'Matthäus custom', fichier: 'matthaus.mp3' };       // la voix de l'équipe, jointe à l'application
+async function cloner(nom, prendre) {
+  const s = S(), r = reg(s.id); if (!s.cloner || vivant.occupe) return; vivant.refus = '';
+  if (!await demander(T('Cloner « %@ »', nom), T("La voix sera créée sur votre compte ElevenLabs. Cela ne fabrique aucun audio. Continuez seulement si la personne qui parle a donné son accord."), T("Oui, j'ai son accord"))) return;
+  vivant.occupe = true; vivant.info = T('Création de la voix…'); peindre();
+  try {
+    const n = await s.cloner(nom, await prendre());
+    (r.clones ||= []).push({ id: n.id, nom }); r.voix = n.id; r.nomVoix = nom; sauver();
+    if (S() === s) vivant.voix.unshift(V(n.id, nom, { detail: T('voix clonée') }));
+    if (n.aVerifier) vivant.refus = T("La voix est créée, mais ElevenLabs demande de la vérifier sur son site avant de l'utiliser.");
+  } catch (e) { vivant.refus = e.message; }
+  vivant.occupe = false; vivant.info = ''; peindre();
+}
+let equipeLa = false; fetch(EQUIPE.fichier, { method: 'HEAD' }).then(x => { equipeLa = x.ok; if (equipeLa) peindre(); }).catch(() => {});
+const jointe = async () => { const x = await fetch(EQUIPE.fichier).catch(() => null); if (!x?.ok) throw new Refus(T('Problème de connexion.')); return new File([await x.blob()], EQUIPE.fichier, { type: 'audio/mpeg' }); };
+function CarteClone(s, r) {
+  if (!s.cloner || !vivant.modeles.length) return null;
+  const non = vivant.compte?.formule === T('Gratuit'), v = vivant.voix.find(x => x.nom === EQUIPE.nom);
+  return P(T('Voix clonée'), (equipeLa || v) && h('div', { className: 'l' }, h('strong', { className: 'e' }, EQUIPE.nom), v ? r.voix === v.id ? h('span', { className: 'ok' }, '✓ ' + T('choisie')) : Bt(T('Choisir'), () => { r.voix = v.id; r.nomVoix = v.nom; sauver(); peindre(); }, '', vivant.occupe) : Bt(T('Ajouter à mon compte'), () => cloner(EQUIPE.nom, jointe), 'o', non || vivant.occupe)),
+    h('p', { className: non ? 'err' : 'n' }, non ? T('Ce compte ElevenLabs ne permet pas de cloner une voix : il faut une formule payante, à partir de Starter.') : T("La voix est créée sur votre compte ElevenLabs : vos audios utilisent vos crédits, jamais ceux d'une autre personne.")),
+    h('p', {}, Bt(T('Cloner une autre voix…'), () => { const i = h('input', { type: 'file', accept: '.mp3,.wav,.m4a,.flac' }); i.onchange = () => { const f = i.files[0]; if (f) cloner(f.name.replace(/\.[^.]+$/, ''), async () => f); }; i.click(); }, '', non || vivant.occupe)));
 }
 /// La seule porte vers une dépense : réserver, envoyer, puis inscrire le vrai prix.
 async function payer(nom, texte) {
@@ -301,7 +324,7 @@ const VUES = {
       fam.map(([k, n]) => [h('h2', {}, T(n)), h('div', { className: 'g', style: 'margin-bottom:18px' }, Object.values(SERVICES).filter(x => x.famille === k).map(x => { const non = x.langues && !x.langues.some(y => code(y) === code(etat.langue)); return h('button', { type: 'button', className: 's', 'aria-pressed': String(x === s), 'data-non': non, onclick: () => choisir(x.id) }, h('strong', {}, x.nom), h('small', {}, non ? T('sans %@', nomLangue(etat.langue)) : cle(x.id) ? T('connecté') : T('à connecter'))); }))]),
       P(T('Langue de lecture'), Sel(LANGUES_VOIX.map(x => [x, nomLangue(x)]).sort((a, b) => a[1].localeCompare(b[1], lng())), etat.langue, v => { etat.langue = v; sauver(); connecter(); })),
       cle(s.id) ? null : VUES.cle(s, r), vivant.charge && h('p', {}, T('Recherche des voix…')), vivant.panne && h('p', { className: 'err' }, vivant.panne),
-      vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
+      CarteClone(s, r), vivant.voix.length > 0 && P(T('Cabine de voix'), h('div', { className: 'l' }, h('input', { id: 'cherche', className: 'e', type: 'search', placeholder: T('Chercher une voix'), value: vivant.cherche, oninput: e => { vivant.cherche = e.target.value; peindre(); } }), Seg([['', T('Toutes')], ['f', T('Femmes')], ['h', T('Hommes')]], vivant.genre, v => { vivant.genre = v; peindre(); })),
         h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? [suite(d.ici), d.seules && h('p', { className: 'n' }, T("Aucune voix n'est faite spécialement pour cette langue. Celles-ci peuvent la lire.")), d.montre && !d.seules && h('h3', {}, T("Voix d'autres langues")), d.montre && suite(d.loin)] : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue)))),
         d.loin.length > 0 && !d.seules && !q && h('p', {}, Bt(vivant.ailleurs ? T('Cacher les autres langues') : T("Voir les voix d'autres langues (%lld)", d.loin.length), () => { vivant.ailleurs = !vivant.ailleurs; peindre(); }))),
       vivant.modeles.length > 0 && P(T('Table de mixage'), ChoixModele(),

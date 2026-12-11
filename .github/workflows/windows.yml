@@ -15,7 +15,7 @@ jobs:
       - name: Copier la version Web
         run: |
           New-Item -ItemType Directory web | Out-Null
-          Copy-Item ../*.js, ../*.html, ../*.css, ../*.png, ../*.webmanifest web/
+          Copy-Item ../*.js, ../*.html, ../*.css, ../*.png, ../*.webmanifest, ../*.mp3 web/
       - run: npm run exe
       - name: Installer et essayer
         run: |
@@ -26,7 +26,7 @@ jobs:
           $p = Start-Process $exe -PassThru; if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "arrêt forcé" }
           Get-Content $env:KACOU_ESSAI
           $b = Get-Content $env:KACOU_ESSAI | ConvertFrom-Json
-          if (-not $b.fini -or -not $b.garde -or -not $b.range -or $b.guide -lt 8 -or $b.titre -ne 'Kacou Audio') { throw "essai raté" }
+          if (-not $b.fini -or -not $b.garde -or -not $b.range -or $b.guide -lt 8 -or $b.voix -lt 1000000 -or $b.titre -ne 'Kacou Audio') { throw "essai raté" }
           Test-Path "$([Environment]::GetFolderPath('Desktop'))\Kacou Audio.lnk"
       - name: Joindre à la version
         env: { GH_TOKEN: '${{ github.token }}' }

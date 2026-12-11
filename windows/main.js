@@ -76,6 +76,7 @@ async function essai() {
   bilan.guide = await page(`document.querySelectorAll('.chap').length`);
   bilan.installer = await page(`document.querySelectorAll('a[href*="releases"]').length`);
   bilan.garde = await page(`(async () => { localStorage.setItem('essai', '1'); await audios.mettre('essai', { octets: new Uint8Array([1, 2, 3]), ext: 'mp3' }); const a = await audios.lire('essai'); await audios.ote('essai'); return localStorage.getItem('essai') === '1' && a.octets.length === 3; })()`);
+  bilan.voix = await page(`fetch('matthaus.mp3').then(async r => r.ok && equipeLa ? (await r.blob()).size : 0)`);
   bilan.word = await page(`typeof DecompressionStream`);
   bilan.reseau = await page(`fetch('https://api.elevenlabs.io/v1/models', { headers: { 'xi-api-key': 'essai' } }).then(r => r.status, e => String(e))`);
   await page(`telecharger(new Blob(['ID3']), 'Essai.mp3'); 1`);

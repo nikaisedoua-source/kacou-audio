@@ -77,6 +77,18 @@ const SERVICES = {
       }
       return r;
     },
+    // Crée une voix clonée sur le compte de cette clé. elevenlabs.io/docs/api-reference/voices/ivc/create
+    async cloner(nom, fichier) {
+      if (fichier.size > 10e6) throw new Refus(T('Ce fichier est trop gros : 10 Mo au maximum. Une ou deux minutes de voix suffisent.'));
+      const f = new FormData(); f.append('name', nom); f.append('files', fichier, fichier.name || 'voix.mp3');
+      let j; try { j = await payeJ(this, '/v1/voices/add', { brut: f }); }
+      catch (e) {
+        if (/instant.voice.cloning/i.test(e.message)) throw new Refus(T('Ce compte ElevenLabs ne permet pas de cloner une voix : il faut une formule payante, à partir de Starter.'));
+        throw e.incertain ? new Refus(e.message + '\n' + T('Avant de recommencer, regardez sur le site ElevenLabs si la voix est déjà créée.')) : e;
+      }
+      if (!/^\w+$/.test(j.voice_id || '')) throw new Refus(T('Réponse illisible du service.'));
+      return { id: j.voice_id, aVerifier: !!j.requires_verification };
+    },
     // Les réglages de cette voix enregistrés sur le compte. Simple lecture : gratuit.
     async reglages(voix) {
       const j = await lireJ(this, `/v1/voices/${enc(voix)}/settings`), n = (x, d) => typeof x === 'number' ? x : d;
