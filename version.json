@@ -1,11 +1,11 @@
 {
- "version": "3.6.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.6.0/Kacou-Audio-Mac.dmg",
- "sha256": "f95d1f33fb89ed35fc9655c93c544e31c526f434ad036584bdd25e9be3f45761",
+ "version": "3.7.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.7.0/Dec-Audio-Studio-Mac.dmg",
+ "sha256": "d007be04553e5d4a6fa83b974a01c80fb9b77cdb608ad872a0d7e05115f827ba",
  "notes": {
-  "fr": "Nouvel espace « Voix off » : votre texte, lu comme dans une vidéo, avec 6 styles (récit, cinéma, documentaire, motivation, publicité, confidence).",
-  "en": "New “Voice-over” space: your text, read like in a video, with 6 styles (story, cinema, documentary, motivation, advertising, heart to heart).",
-  "es": "Nuevo espacio «Voz en off»: tu texto, leído como en un vídeo, con 6 estilos (relato, cine, documental, motivación, publicidad, confidencia).",
-  "pt": "Novo espaço «Narração»: o seu texto, lido como num vídeo, com 6 estilos (história, cinema, documentário, motivação, publicidade, confidência)."
+  "fr": "Kacou Audio devient Dec Audio Studio, avec un nouveau logo. 30 styles de voix off, et vous pouvez créer les vôtres. La voix maya lit plus lentement, avec un son plus chaleureux.",
+  "en": "Kacou Audio is now Dec Audio Studio, with a new logo. 30 voice-over styles, and you can create your own. The Maya voice reads more slowly, with a warmer sound.",
+  "es": "Kacou Audio ahora es Dec Audio Studio, con un logotipo nuevo. 30 estilos de voz en off, y puede crear los suyos. La voz maya lee más despacio, con un sonido más cálido.",
+  "pt": "O Kacou Audio agora é o Dec Audio Studio, com um novo logotipo. 30 estilos de narração, e você pode criar os seus. A voz maia lê mais devagar, com um som mais caloroso."
  }
 }
