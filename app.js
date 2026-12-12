@@ -1,5 +1,5 @@
 'use strict';
-// Kacou Audio, version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
+// Dec Audio Studio (créé par Decassan Nikaise), version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
 const LANGUES_APP = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português' };
 const LANGUES_VOIX = [...new Set([...mots('af am ar as az be bg bn bs ca ceb cs cy da de el en es et eu fa fi fil fr ga gl gu ha he hi hr hu hy id ig is it ja jv ka kk km kn ko ky la lb ln lo lt lv mg mk ml mn mr ms my ne nl no or pa pl ps pt ro ru rw sd si sk sl sm sn so sq sr st su sv sw ta te tg th ti tk tn tr ts tt uk ur uz vi wo xh yo yue zh zu bm bci dyu ee ewo ff fon kg lg lu lua sg ace gcf ast ban ba bew bhb bik doi fan ilo jam kab kam ks kok luy mak mt mi mfe oc ryu pap sas ckb suk bo ug zza ny')])];
 // Des langues qu'ElevenLabs lit, mais que certains navigateurs ne savent pas nommer.
@@ -63,7 +63,7 @@ async function prendre(l) {
     if (!r.length) throw new Refus(T("Cet audio n'est plus dans l'application."));
     const f = iphone && navigator.canShare ? r.map(x => new File([x.octets], x.nom, { type: x.mime })) : null; let remis = false;
     if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (e) { if (e.name === 'AbortError') return; }
-    if (!remis) r.length === 1 ? telecharger(new Blob([r[0].octets], { type: r[0].mime }), r[0].nom) : telecharger(zip(r), (etat.nom || 'Kacou Audio') + '.zip');
+    if (!remis) r.length === 1 ? telecharger(new Blob([r[0].octets], { type: r[0].mime }), r[0].nom) : telecharger(zip(r), (etat.nom || 'Dec Audio Studio') + '.zip');
     for (const p of eu) p.pris = true; sauver();
   } catch (e) { vivant.refus = e.message; }
   peindre();
@@ -87,7 +87,7 @@ async function fusionner(l) {
       for (let i = 0; i < n; i += pas) { garder(e.encodeBuffer(g.subarray(i, i + pas), d.subarray(i, i + pas))); if (i % (pas * 300) === 0) await new Promise(r => setTimeout(r)); }
     }
     garder(e.flush());
-    const nom = fichier({ nom: (etat.nom || 'Kacou Audio') + ' – ' + T('complet') }, 'mp3'), blob = new Blob(morceaux, { type: 'audio/mpeg' }), f = iphone && navigator.canShare ? [new File([blob], nom, { type: 'audio/mpeg' })] : null;
+    const nom = fichier({ nom: (etat.nom || 'Dec Audio Studio') + ' – ' + T('complet') }, 'mp3'), blob = new Blob(morceaux, { type: 'audio/mpeg' }), f = iphone && navigator.canShare ? [new File([blob], nom, { type: 'audio/mpeg' })] : null;
     let remis = false;
     if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (x) { if (x.name === 'AbortError') remis = true; }
     if (!remis) telecharger(blob, nom);
@@ -260,7 +260,7 @@ function dessiner() {
   const f = document.activeElement, id = f?.id, pos = [f?.selectionStart, f?.selectionEnd], defile = document.querySelector('.liste')?.scrollTop;
   const s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter'), recharge = cle(s.id) && !gratuit() && vivant.compte?.retour > Date.now() && T('recharge le %@', new Date(vivant.compte.retour).toLocaleDateString(lng(), { day: 'numeric', month: 'long' }));
   document.getElementById('app').replaceChildren(
-    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), 'KACOU'), PAGES.map(([k, n]) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, T(n))), h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so, recharge && h('br'), recharge && h('small', { style: 'color:var(--ambre)' }, recharge))),
+    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), 'DEC AUDIO'), PAGES.map(([k, n]) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, T(n))), h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so, recharge && h('br'), recharge && h('small', { style: 'color:var(--ambre)' }, recharge))),
     h('main', {}, VUES[etat.page](), vivant.refus && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
     h('div', { id: 'etat', role: 'status', hidden: !vivant.occupe }, h('span', { className: 'e', style: 'flex:1' }, vivant.info), Bt(vivant.stop ? T("Arrêt après l'audio en cours") : T('Arrêter'), () => { vivant.stop = true; peindre(); }, 'r', vivant.stop)));
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch {} } }
@@ -388,8 +388,8 @@ const VUES = {
   },
   guide() {
     const e = [['1. Branchez une voix', "Choisissez un service, ouvrez son site, copiez votre clé et collez-la."], ['2. Fixez votre plafond', "Écrivez combien vous acceptez de dépenser par mois, puis Valider. L'application s'arrête avant de le dépasser."], ['3. Ajoutez un texte', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['4. Soignez la lecture', "Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou."], ['5. Enregistrez', 'Le prix est affiché avant.']];
-    return [h('h1', {}, T('Kacou Audio')), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')),
-      !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Kacou-Audio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
+    return [h('img', { src: 'icon-192.png', alt: '', width: 72, height: 72, style: 'display:block;margin:0 0 8px -6px' }), h('h1', {}, 'Dec Audio Studio'), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')), h('p', { className: 'n', style: 'margin-top:-6px' }, T('Créé par Decassan Nikaise')),
+      !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
       P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
       P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[1])), () => aller(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[0]), i ? '' : 'o')))),
       P(T('Pas à pas'), (window.GUIDE || []).map(chapitre)),

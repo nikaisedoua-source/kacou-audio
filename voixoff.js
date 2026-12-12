@@ -4,34 +4,18 @@
 // ElevenLabs v3/v4 : consignes entre crochets ; ElevenLabs v2/Flash : <break time="x.xs" /> ;
 // Gemini : style dans speech_metadata, pauses <short pause>/<long pause> ; Microsoft : mstts:express-as.
 // On s'inspire des grands styles sans imiter une personne réelle. L'IA ne doit rien inventer ; la personne relit.
-const STYLES_VO = [
-  { id: 'recit', nom: 'Récit captivant', resume: "Mystère et suspense : une voix grave qui accroche dès la première phrase.", icone: '🌙',
-    balises: ['[low, grave voice]', '[measured pace, building tension]', '[hushed, curious]', '[slow, serious]'], lent: true,
-    gemini: 'grave, intimate and mysterious storytelling, with suspense and measured pauses', microsoft: 'serious|1.3',
-    ia: 'a captivating mystery storytelling video essay: intrigue, suspense, measured revelations, a grave and intimate narrator speaking directly to the viewer' },
-  { id: 'cinema', nom: 'Bande-annonce cinéma', resume: 'Phrases courtes, voix profonde, tension qui monte : comme au cinéma.', icone: '🎬',
-    balises: ['[deep, epic trailer voice]', '[intense, dramatic]', '[low voice, questioning]', '[powerful, slow]'], lent: true,
-    gemini: 'deep, epic movie-trailer voice, intense and dramatic, slow and powerful', microsoft: 'serious|1.8',
-    ia: 'an epic movie-trailer narration: very short punchy lines, high stakes, dramatic build-up, a solemn final line' },
-  { id: 'documentaire', nom: 'Documentaire', resume: 'Clair, calme et curieux : on apprend en écoutant.', icone: '🌍',
-    balises: ['[warm, informative narration]', '[calm, interested]', '[curious]', '[thoughtful]'],
-    gemini: 'warm, clear documentary narration, calm, informative and curious', microsoft: 'documentary-narration|1.2',
-    ia: 'a documentary narration: clear, calm, informative and curious, vivid concrete details, steady progression' },
-  { id: 'motivation', nom: 'Motivation', resume: "Direct et énergique : l'élan monte jusqu'à l'appel final.", icone: '🔥',
-    balises: ['[intense, determined]', '[building energy]', '[direct, questioning]', '[powerful, inspiring]'],
-    gemini: 'intense, determined motivational speaker, with rising energy', microsoft: 'excited|1.3',
-    ia: 'a motivational speech: speaks directly to the viewer, rising energy, strong verbs, repetition for impact, an inspiring call to action at the end' },
-  { id: 'publicite', nom: 'Publicité', resume: "Vif et souriant : l'essentiel d'abord, puis l'appel à agir.", icone: '📣',
-    balises: ['[excited, upbeat]', '[energetic, friendly]', '[curious, playful]', '[confident, upbeat]'],
-    gemini: 'upbeat, energetic and friendly advertisement voice', microsoft: 'advertisement_upbeat|1.3',
-    ia: 'a dynamic advertisement: upbeat and friendly, benefits first, short sentences, a clear call to action' },
-  { id: 'confidence', nom: 'Confidence', resume: "Chaleureux et sincère : comme si l'on parlait à une seule personne.", icone: '🤍',
-    balises: ['[warm, intimate narration]', '[soft, sincere]', '[gentle, questioning]', '[warmer, hopeful]'],
-    gemini: 'warm, soft and sincere, like an intimate confidence', microsoft: 'gentle|1.2',
-    ia: 'an intimate testimony: warm, sincere and personal, gentle rhythm, a hopeful ending' },
-];
-const vo = () => etat.vo ||= { texte: '', script: '', style: 'recit', reecrire: true, pour: '', pistes: [] };
-const styleVO = () => STYLES_VO.find(s => s.id === vo().style) || STYLES_VO[0];
+// Le catalogue des styles (noms en 4 langues, jeu pour chaque service) est dans stylesvo.js, écrit par source/styles.py.
+const vo = () => { const v = etat.vo ||= { texte: '', script: '', style: 'recit', reecrire: true, pour: '', pistes: [] }; v.mesStyles ||= []; return v; };
+const dit = o => (o && (o[lng()] || o.fr)) || '';
+const tousVO = () => STYLES_VO.styles;
+/// Un style de la personne : ElevenLabs et Microsoft suivent le style proche ; Gemini et la réécriture suivent aussi sa description.
+function persoVO(m) {
+  const b = tousVO().find(x => x.id === m.base) || tousVO()[0], d = (m.description || '').trim();
+  return { ...b, id: m.id, famille: 'perso', emoji: '🎨', perso: true, nom: { fr: m.nom }, resume: { fr: d || dit(b.resume) }, rythme: m.rythme ?? 1,
+    gemini: d ? b.gemini + '. Delivery asked by the author: ' + d : b.gemini,
+    ia: d ? b.ia + '. The author describes the wanted style in their own words (follow it, but never invent anything): "' + d + '"' : b.ia };
+}
+const styleVO = () => { const v = vo(), m = v.mesStyles.find(x => x.id === v.style); return m ? persoVO(m) : tousVO().find(x => x.id === v.style) || tousVO().find(x => x.id === 'recit') || tousVO()[0]; };
 /// Ce que la voix choisie comprend.
 function jeuVO() {
   const m = reg(etat.source).modele || '';
@@ -43,7 +27,7 @@ const paragraphesVO = t => t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const nuVO = t => t.replace(/\[[^\]\n]{1,80}\]\s*/g, '').replace(/\s*<(break[^>]*|short pause|long pause)>\s*/g, ' ');
 /// Le script prêt à lire, avec le jeu que la voix comprend. Les mots ne changent pas.
 function preparerVO(texte, st, jeu) {
-  const p = paragraphesVO(nuVO(texte)), [accroche, corps, question, fin] = st.balises, sortie = []; let derniere = '', pauses = 0;
+  const p = paragraphesVO(nuVO(texte)), [accroche, corps, question, fin] = st.balises, sortie = [], r = st.rythme ?? 1; let derniere = '', pauses = 0;
   p.forEach((x, i) => {
     let l = x;
     if (jeu === 'balises') {
@@ -51,8 +35,8 @@ function preparerVO(texte, st, jeu) {
       if (tag !== derniere) { l = tag + ' ' + x; derniere = tag; }      // une consigne seulement quand le ton change
     }
     if (i < p.length - 1 && pauses < 10) {
-      if (jeu === 'pauses') { l += ` <break time="${i === 0 ? (st.lent ? '1.2' : '0.9') : (st.lent ? '0.8' : '0.5')}s" />`; pauses++; }
-      if (jeu === 'gemini') { l += i === 0 || st.lent ? ' <long pause>' : ' <short pause>'; pauses++; }
+      if (jeu === 'pauses') { l += ` <break time="${i === 0 ? ['1.2', '0.9', '0.6'][r] : ['0.8', '0.5', '0.3'][r]}s" />`; pauses++; }
+      if (jeu === 'gemini') { l += r === 0 || (i === 0 && r === 1) ? ' <long pause>' : ' <short pause>'; pauses++; }
     }
     sortie.push(l);
   });
@@ -86,7 +70,7 @@ async function preparerScriptVO() {
 }
 /// Le script devient un audio (plusieurs morceaux si besoin, recollés). Mêmes protections que le Studio.
 async function creerVO() {
-  const v = vo(), st = styleVO(), d = new Date(), p = { id: crypto.randomUUID(), nom: `${T('Voix off')} ${d.toLocaleDateString(lng())} ${d.toLocaleTimeString(lng(), { hour: '2-digit', minute: '2-digit' })} – ${T(st.nom)}`, texte: v.script.trim() };
+  const v = vo(), st = styleVO(), d = new Date(), p = { id: crypto.randomUUID(), nom: `${T('Voix off')} ${d.toLocaleDateString(lng())} ${d.toLocaleTimeString(lng(), { hour: '2-digit', minute: '2-digit' })} – ${dit(st.nom)}`, texte: v.script.trim() };
   v.pistes.unshift(p); sauver();
   vivant.jeu = optionVO(st);
   try { await enregistrer([p]); } finally { vivant.jeu = null; }
@@ -103,8 +87,7 @@ function PageVoixOff() {
   const v = vo(), st = styleVO(), s = S(), jeu = jeuVO(), google = !!cle('google'), m = modele(), occupe = vivant.occupe || vivant.prepare;
   const peutReecrire = google, script = v.script.trim();
   return [h('h1', {}, T('Voix off')), h('p', { className: 'sous' }, T('Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…')),
-    P(T('Style'), h('div', { className: 'styles' }, STYLES_VO.map(x => h('button', { type: 'button', className: 'style', 'aria-pressed': String(x === st), onclick: () => { v.style = x.id; sauver(); peindre(); } },
-      h('span', { className: 'ic', 'aria-hidden': 'true' }, x.icone), h('span', {}, h('strong', {}, T(x.nom)), h('br'), h('small', {}, T(x.resume))))))),
+    StylesVO(v, st),
     P(T('Le texte'), Seg([[true, T('Réécrire pour la vidéo')], [false, T('Garder mon texte')]], v.reecrire, x => { v.reecrire = x; sauver(); peindre(); }),
       h('p', { className: 'n', style: v.reecrire && !peutReecrire ? 'color:var(--ambre)' : null }, v.reecrire ? (peutReecrire ? T('Réécrit par Google Gemini, avec votre clé. Relisez : l\'IA peut se tromper.') : T('Pour réécrire, connectez Google Gemini dans Voix (gratuit chaque mois).')) : T('Vos mots restent tels quels. Seuls le ton et les pauses sont ajoutés.')),
       h('textarea', { id: 'vo-texte', placeholder: T('Votre texte'), value: v.texte, oninput: e => { v.texte = e.target.value; const b = document.getElementById('vo-preparer'), c = document.getElementById('vo-compte'); if (b) b.disabled = occupe || !v.texte.trim() || (v.reecrire && !peutReecrire); if (c) c.textContent = T('%@ caractères', nb([...v.texte].length)); }, onchange: e => { v.texte = e.target.value; sauver(); peindre(); } }),
@@ -122,4 +105,38 @@ function PageVoixOff() {
       h('button', { type: 'button', className: 'rond', title: T('Supprimer'), 'aria-label': T('Supprimer') + ' ' + p.nom, disabled: vivant.occupe, onclick: async () => { if (p.ext && !await demander(T('Supprimer') + ' ?', p.nom, T('Supprimer'))) return; await audios.ote(p.id); oublierAudio(p); v.pistes = v.pistes.filter(x => x !== p); sauver(); peindre(); } }, '×')),
       p.ext && LecteurPiste(p)))),
     conseilSafari()];
+}
+/// Choisir un style : le style choisi et sa description, mes styles, puis le catalogue par familles.
+function StylesVO(v, st) {
+  const choisir = id => { v.style = id; sauver(); peindre(); };
+  const carte = x => h('button', { type: 'button', className: 'style', title: dit(x.resume), 'aria-pressed': String(x.id === st.id), onclick: () => choisir(x.id) },
+    h('span', { className: 'ic', 'aria-hidden': 'true' }, x.emoji), h('span', {}, dit(x.nom)));
+  const mien = v.mesStyles.find(x => x.id === st.id), ed = vivant.styleVO;
+  return P(T('Style'),
+    h('div', { className: 'choisi' }, h('span', { className: 'ic', 'aria-hidden': 'true' }, st.emoji), h('span', { className: 'e' }, h('strong', {}, dit(st.nom)), h('br'), h('small', {}, dit(st.resume)),
+      mien && [h('br'), h('small', {}, T('Proche de : %@', dit((tousVO().find(x => x.id === mien.base) || tousVO()[0]).nom)))]),
+      mien && Bt(T('Modifier'), () => { vivant.styleVO = { ...mien }; peindre(); })),
+    h('div', { className: 'l', style: 'margin-top:14px' }, h('h3', { className: 'e famille' }, T('Mes styles')),
+      Bt('+ ' + T('Créer un style'), () => { vivant.styleVO = { id: 'perso-' + crypto.randomUUID(), nom: '', description: '', base: mien ? mien.base : st.id, rythme: 1, nouveau: true }; peindre(); })),
+    ed ? EditionStyleVO(v, ed) : v.mesStyles.length ? h('div', { className: 'styles' }, v.mesStyles.map(m => carte(persoVO(m))))
+      : h('p', { className: 'n' }, T('Créez votre propre style : décrivez avec vos mots comment la voix doit lire.')),
+    STYLES_VO.familles.map(f => [h('h3', { className: 'famille' }, dit(f.nom)), h('div', { className: 'styles' }, tousVO().filter(x => x.famille === f.id).map(carte))]));
+}
+function EditionStyleVO(v, ed) {
+  const fermer = () => { vivant.styleVO = null; peindre(); };
+  const garder = () => { const nom = ed.nom.trim(); if (!nom) return; const m = { id: ed.id, nom, description: ed.description.trim(), base: ed.base, rythme: ed.rythme };
+    const i = v.mesStyles.findIndex(x => x.id === m.id); if (i >= 0) v.mesStyles[i] = m; else v.mesStyles.push(m); v.style = m.id; vivant.styleVO = null; sauver(); peindre(); };
+  const ok = () => { const b = document.getElementById('vo-garder'); if (b) b.disabled = !ed.nom.trim(); };
+  return h('div', { className: 'edition' }, h('h3', {}, ed.nouveau ? T('Créer un style') : T('Modifier mon style')),
+    h('label', {}, T('Nom'), h('input', { value: ed.nom, placeholder: T('Par exemple : Mes histoires du soir'), oninput: e => { ed.nom = e.target.value; ok(); } })),
+    h('label', {}, T('Comment la voix doit-elle lire ?'), h('textarea', { value: ed.description, style: 'min-height:80px', oninput: e => { ed.description = e.target.value; } })),
+    h('p', { className: 'n' }, T('Avec vos mots. Par exemple : voix grave et calme, qui ralentit sur les secrets et sourit à la fin.')),
+    h('label', {}, T('Proche de'), h('select', { onchange: e => { ed.base = e.target.value; } }, STYLES_VO.familles.map(f => h('optgroup', { label: dit(f.nom) },
+      tousVO().filter(x => x.famille === f.id).map(x => h('option', { value: x.id, selected: x.id === ed.base }, dit(x.nom))))))),
+    h('p', { className: 'n' }, T('Les voix ElevenLabs et Microsoft suivent ce style proche. Gemini et la réécriture suivent aussi votre description.')),
+    h('div', { style: 'margin:10px 0' }, h('small', { style: 'display:block;margin-bottom:6px;color:var(--gris)' }, T('Rythme')),
+      Seg([[0, T('Lent')], [1, T('Normal')], [2, T('Vif')]], ed.rythme, x => { ed.rythme = x; peindre(); })),
+    h('div', { className: 'l' }, !ed.nouveau && Bt(T('Supprimer'), async () => { if (!await demander(T('Supprimer ce style ?'), ed.nom, T('Supprimer'))) return;
+        v.mesStyles = v.mesStyles.filter(x => x.id !== ed.id); if (v.style === ed.id) v.style = 'recit'; vivant.styleVO = null; sauver(); peindre(); }),
+      h('span', { className: 'e' }), Bt(T('Annuler'), fermer), Object.assign(Bt(T('Enregistrer ce style'), garder, 'o', !ed.nom.trim()), { id: 'vo-garder' })));
 }

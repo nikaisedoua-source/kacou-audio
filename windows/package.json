@@ -1,21 +1,52 @@
 {
   "name": "kacou-audio",
-  "productName": "Kacou Audio",
-  "version": "3.6.0",
+  "productName": "Dec Audio Studio",
+  "version": "3.7.0",
   "private": true,
-  "description": "Kacou Audio",
-  "author": "Kacou Audio",
+  "description": "Dec Audio Studio – créé par Decassan Nikaise",
+  "author": "Decassan Nikaise",
   "main": "main.js",
-  "scripts": { "exe": "electron-builder --win nsis --x64 --publish never" },
-  "dependencies": { "electron-updater": "6.8.11" },
-  "devDependencies": { "electron": "45.7.0", "electron-builder": "26.18.0" },
+  "scripts": {
+    "exe": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
   "build": {
     "appId": "local.kacou.audio",
-    "copyright": "Kacou Audio",
-    "files": ["main.js", "web/**"],
-    "electronLanguages": ["fr", "en-US", "es", "pt-BR"],
-    "win": { "target": "nsis", "icon": "icone.png", "artifactName": "Kacou-Audio-Windows.${ext}" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "shortcutName": "Kacou Audio", "deleteAppDataOnUninstall": false },
-    "publish": [{ "provider": "github", "owner": "nikaisedoua-source", "repo": "kacou-audio" }]
+    "copyright": "© 2026 Decassan Nikaise",
+    "files": [
+      "main.js",
+      "web/**"
+    ],
+    "electronLanguages": [
+      "fr",
+      "en-US",
+      "es",
+      "pt-BR"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.png",
+      "artifactName": "Dec-Audio-Studio-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Dec Audio Studio",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "nikaisedoua-source",
+        "repo": "kacou-audio"
+      }
+    ]
   }
 }

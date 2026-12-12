@@ -245,7 +245,7 @@ const Soucis = p => { const l = soucis(p); return l.length > 0 && h('div', { cla
 function verifierRecharge(id, c) { const r = reg(id), d = c?.retour; if (!d) return; if (r.retour && r.retour <= Date.now() && d > r.retour) vivant.recharge = true; if (r.retour !== d) { r.retour = d; sauver(); } }
 function rappel(d, service) {
   const x = new Date(d), j = `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`, t = T('Crédits %@ rechargés', service);
-  telecharger(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kacou Audio//FR', 'BEGIN:VEVENT', `UID:recharge-${j}@kacou-audio`, `DTSTAMP:${j}T000000Z`, `DTSTART;VALUE=DATE:${j}`, 'SUMMARY:' + t, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:' + t, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n')], { type: 'text/calendar' }), 'Kacou Audio.ics');
+  telecharger(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dec Audio Studio//FR', 'BEGIN:VEVENT', `UID:recharge-${j}@kacou-audio`, `DTSTAMP:${j}T000000Z`, `DTSTART;VALUE=DATE:${j}`, 'SUMMARY:' + t, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:' + t, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n')], { type: 'text/calendar' }), 'Kacou Audio.ics');
 }
 
 // ---------- Voir et modifier le texte d'une piste

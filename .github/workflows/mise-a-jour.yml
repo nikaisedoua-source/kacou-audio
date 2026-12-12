@@ -18,8 +18,8 @@ jobs:
           $neuve = (Get-Content package.json | ConvertFrom-Json).version
           npm version 0.0.1 --no-git-tag-version | Out-Null
           npm run exe
-          Start-Process dist/Kacou-Audio-Windows.exe -ArgumentList '/S' -Wait
-          $exe = "$env:LOCALAPPDATA\Programs\kacou-audio\Kacou Audio.exe"
+          Start-Process dist/Dec-Audio-Studio-Windows.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\kacou-audio\Dec Audio Studio.exe"
           Write-Host "Avant :" (Get-Item $exe).VersionInfo.ProductVersion
           $env:KACOU_ESSAI = "$env:RUNNER_TEMP\bilan.json"; $env:KACOU_ATTENDRE = '1'
           Start-Process $exe

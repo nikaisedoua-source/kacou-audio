@@ -19,19 +19,19 @@ jobs:
       - run: npm run exe
       - name: Installer et essayer
         run: |
-          Start-Process dist/Kacou-Audio-Windows.exe -ArgumentList '/S' -Wait
-          $exe = "$env:LOCALAPPDATA\Programs\kacou-audio\Kacou Audio.exe"
+          Start-Process dist/Dec-Audio-Studio-Windows.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\kacou-audio\Dec Audio Studio.exe"
           if (-not (Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw "application introuvable" }
           $env:KACOU_ESSAI = "$env:RUNNER_TEMP\bilan.json"
           $p = Start-Process $exe -PassThru; if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "arrêt forcé" }
           Get-Content $env:KACOU_ESSAI
           $b = Get-Content $env:KACOU_ESSAI | ConvertFrom-Json
-          if (-not $b.fini -or -not $b.garde -or -not $b.range -or $b.guide -lt 8 -or $b.voix -lt 1000000 -or $b.titre -ne 'Kacou Audio') { throw "essai raté" }
-          Test-Path "$([Environment]::GetFolderPath('Desktop'))\Kacou Audio.lnk"
+          if (-not $b.fini -or -not $b.garde -or -not $b.range -or $b.guide -lt 8 -or $b.voix -lt 1000000 -or $b.titre -ne 'Dec Audio Studio') { throw "essai raté" }
+          Test-Path "$([Environment]::GetFolderPath('Desktop'))\Dec Audio Studio.lnk"
       - name: Joindre à la version
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           $v = 'v' + (Get-Content package.json | ConvertFrom-Json).version
           Get-ChildItem dist | Select-Object Name, Length
-          gh release view $v *> $null; if ($LASTEXITCODE -ne 0) { gh release create $v --draft --title "Kacou Audio $v" --notes "Kacou Audio $v" --target $env:GITHUB_SHA }
-          gh release upload $v dist/Kacou-Audio-Windows.exe dist/Kacou-Audio-Windows.exe.blockmap dist/latest.yml --clobber
+          gh release view $v *> $null; if ($LASTEXITCODE -ne 0) { gh release create $v --draft --title "Dec Audio Studio $v" --notes "Dec Audio Studio $v" --target $env:GITHUB_SHA }
+          gh release upload $v dist/Dec-Audio-Studio-Windows.exe dist/Dec-Audio-Studio-Windows.exe.blockmap dist/latest.yml --clobber
