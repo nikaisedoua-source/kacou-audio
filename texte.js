@@ -15,9 +15,12 @@ function regle(id, t, l) {
   } return t;
 }
 const echap = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Règle pour tous : « Kc », « Kc. », « KC.180 » se lisent « Kacou » (« Kc.94 » → « Kacou 94 »).
+const kacou = t => t.replace(/(?<![\p{L}\p{M}\p{Nd}])[Kk][Cc][.:]?[ \t]*(?=\p{Nd})/gu, 'Kacou ').replace(/(?<![\p{L}\p{M}\p{Nd}])[Kk][Cc](?![\p{L}\p{M}\p{Nd}])/gu, 'Kacou');
 function preparer(t, mots = etat.mots) {
   let r = nettoyer(t); const on = id => etat.regles.includes(id);
   for (const i of ['espaces', 'recoller']) if (on(i)) r = regle(i, r, etat.langue);
+  r = kacou(r);
   // Un mot pas encore réglé (« se lit » vide) reste comme écrit. Le bord ne se vérifie qu'à côté d'une lettre : « Kc. » se trouve aussi dans « Kc.94 ».
   const lettre = c => /[\p{L}\p{M}\p{Nd}]/u.test(c || ''), bord = de => [lettre([...de][0]) ? '(?<![\\p{L}\\p{M}\\p{Nd}])' : '', lettre([...de].at(-1)) ? '(?![\\p{L}\\p{M}\\p{Nd}])' : ''];
   for (const { de, par, entier } of mots) if (de && par) { const [a, b] = entier === false ? ['', ''] : bord(de); r = r.replace(new RegExp(a + echap(de) + b, 'gu'), () => par); }
