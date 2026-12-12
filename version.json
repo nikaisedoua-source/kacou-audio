@@ -1,11 +1,11 @@
 {
- "version": "3.7.1",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.7.1/Dec-Audio-Studio-Mac.dmg",
- "sha256": "5b10753ffff5400fc3fbcf5d1a3c3ddaa971eac6fd0a941797f53c8a9061ab7d",
+ "version": "3.7.2",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.7.2/Dec-Audio-Studio-Mac.dmg",
+ "sha256": "b3651476a20e08da46f0b51364b9f6405b5aea98a57cda1f9f13d21cbe8543f7",
  "notes": {
-  "fr": "Kacou Audio devient Dec Audio Studio, avec un nouveau logo. 23 styles de voix off, et vous pouvez créer les vôtres. La voix maya lit plus lentement, avec un son plus chaleureux.",
-  "en": "Kacou Audio is now Dec Audio Studio, with a new logo. 23 voice-over styles, and you can create your own. The Maya voice reads more slowly, with a warmer sound.",
-  "es": "Kacou Audio ahora es Dec Audio Studio, con un logotipo nuevo. 23 estilos de voz en off, y puede crear los suyos. La voz maya lee más despacio, con un sonido más cálido.",
-  "pt": "O Kacou Audio agora é o Dec Audio Studio, com um novo logotipo. 23 estilos de narração, e você pode criar os seus. A voz maia lê mais devagar, com um som mais caloroso."
+  "fr": "« Voix off pour vidéos » est maintenant à part, en bas du menu, dans un cadre violet : c'est un espace séparé, sans lien avec les sermons.",
+  "en": "“Video voice-over” is now set apart at the bottom of the menu, in a purple box: it is a separate space, not related to the sermons.",
+  "es": "«Voz en off para vídeos» ahora está aparte, abajo del menú, en un recuadro violeta: es un espacio separado, sin relación con los sermones.",
+  "pt": "“Narração para vídeos” agora fica à parte, no fundo do menu, num quadro violeta: é um espaço separado, sem relação com os sermões."
  }
 }
