@@ -1,11 +1,11 @@
 {
- "version": "3.5.2",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.2/Kacou-Audio-Mac.dmg",
- "sha256": "4266302d21e72f11a79779c40e3d5b9b621373c998079ca4b4c973c392cc989e",
+ "version": "3.6.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.6.0/Kacou-Audio-Mac.dmg",
+ "sha256": "f95d1f33fb89ed35fc9655c93c544e31c526f434ad036584bdd25e9be3f45761",
  "notes": {
-  "fr": "Toutes les langues lues par ElevenLabs sont proposées (145 sur le site et Windows), chacune avec son nom.",
-  "en": "Every language ElevenLabs can read is now offered (145 on the website and Windows), each with its name.",
-  "es": "Ahora se ofrecen todos los idiomas que lee ElevenLabs (145 en el sitio y Windows), cada uno con su nombre.",
-  "pt": "Agora são oferecidos todos os idiomas que o ElevenLabs lê (145 no site e no Windows), cada um com seu nome."
+  "fr": "Nouvel espace « Voix off » : votre texte, lu comme dans une vidéo, avec 6 styles (récit, cinéma, documentaire, motivation, publicité, confidence).",
+  "en": "New “Voice-over” space: your text, read like in a video, with 6 styles (story, cinema, documentary, motivation, advertising, heart to heart).",
+  "es": "Nuevo espacio «Voz en off»: tu texto, leído como en un vídeo, con 6 estilos (relato, cine, documental, motivación, publicidad, confidencia).",
+  "pt": "Novo espaço «Narração»: o seu texto, lido como num vídeo, com 6 estilos (história, cinema, documentário, motivação, publicidade, confidência)."
  }
 }
