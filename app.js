@@ -66,6 +66,33 @@ async function prendre(l) {
   } catch (e) { vivant.refus = e.message; }
   peindre();
 }
+// Toute la cassette en un seul MP3 (44 100 Hz, stéréo, 256 kbit/s constant), fabriqué sur l'appareil par LAME (lame.sourceforge.net, licence LGPL).
+const chargerLame = () => window.lamejs?.Mp3Encoder ? Promise.resolve() : new Promise((f, e) => { const s = document.createElement('script'); s.src = 'lame.min.js'; s.onload = () => f(); s.onerror = () => { s.remove(); e(new Refus(T("L'outil MP3 n'a pas pu être chargé. Vérifiez Internet."))); }; document.head.append(s); });
+async function fusionner(l) {
+  if (vivant.occupe || !l.length) return;
+  vivant.occupe = true; vivant.stop = false; vivant.refus = ''; vivant.info = ''; peindre();
+  try {
+    await chargerLame();
+    const e = new lamejs.Mp3Encoder(2, 44100, 256), morceaux = [], lecteur = new OfflineAudioContext(2, 1, 44100), pas = 1152;
+    const garder = o => { if (o.length) morceaux.push(new Uint8Array(o.buffer, o.byteOffset, o.length).slice()); };
+    const entiers = (x, n) => { const r = new Int16Array(n); for (let i = 0; i < x.length; i++) { const v = Math.max(-1, Math.min(1, x[i])); r[i] = v < 0 ? v * 32768 : v * 32767; } return r; };
+    for (const [k, p] of l.entries()) {
+      if (vivant.stop) throw new Refus('');
+      vivant.info = T('Fusion %lld sur %lld', k + 1, l.length); etatBas();
+      const a = await audios.lire(p.id); if (!a) throw new Refus(T("Cet audio n'est plus dans l'application."));
+      const o = a.octets, b = await lecteur.decodeAudioData(o instanceof ArrayBuffer ? o.slice(0) : o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength));
+      const n = b.length + (k < l.length - 1 ? 22050 : 0), g = entiers(b.getChannelData(0), n), d = b.numberOfChannels > 1 ? entiers(b.getChannelData(1), n) : g;
+      for (let i = 0; i < n; i += pas) { garder(e.encodeBuffer(g.subarray(i, i + pas), d.subarray(i, i + pas))); if (i % (pas * 300) === 0) await new Promise(r => setTimeout(r)); }
+    }
+    garder(e.flush());
+    const nom = fichier({ nom: (etat.nom || 'Kacou Audio') + ' – ' + T('complet') }, 'mp3'), blob = new Blob(morceaux, { type: 'audio/mpeg' }), f = iphone && navigator.canShare ? [new File([blob], nom, { type: 'audio/mpeg' })] : null;
+    let remis = false;
+    if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (x) { if (x.name === 'AbortError') remis = true; }
+    if (!remis) telecharger(blob, nom);
+    vivant.info = T('Pistes fusionnées : %lld, en un seul fichier.', l.length);
+  } catch (x) { vivant.refus = x instanceof Refus ? x.message : T("Impossible de lire cet audio : %@", x.message || x); vivant.info = ''; }
+  vivant.occupe = false; vivant.stop = false; peindre();
+}
 const conseilSafari = () => fragile() && h('p', { className: 'n' }, T('Safari peut effacer vos audios après 7 jours sans visite.') + (iphone ? ' ' + T("Pour les prochains, ajoutez cette page à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».") : ''));
 
 const modele = () => vivant.modeles.find(m => m.id === reg(etat.source).modele) || vivant.modeles[0];
@@ -251,7 +278,7 @@ const VUES = {
     return [h('h1', {}, T('Studio')), h('p', { className: 'sous' }, l.length ? T('%lld audios prêts sur %lld', pret(l), l.length) + (mal ? ' · ' + T('À réécouter : %lld', mal) : '') : T('Ajoutez un texte pour créer votre première cassette.')),
       P('', h('div', { className: 'l' }, h('span', { className: 'e' }, s.nom + (reg(s.id).nomVoix ? ', ' + reg(s.id).nomVoix : '')), Bt(T('Changer de voix'), () => aller('voix'), '', vivant.occupe)), vivant.modeles.length > 0 && ChoixModele()),
       !l.length ? Bt(T('Ajouter un texte'), () => aller('texte'), 'o') : [
-        h('div', { className: 'l' }, pret(l) > 0 && Bt(T('Tout télécharger'), () => prendre(l.filter(p => p.ext))),
+        h('div', { className: 'l' }, pret(l) > 0 && Bt(T('Tout télécharger'), () => prendre(l.filter(p => p.ext))), pret(l) > 1 && Bt(T('Un seul MP3 256'), () => fusionner(l.filter(p => p.ext)), '', vivant.occupe),
           faire.length > 0 && Bt(T('Enregistrer') + ' · ' + faire.length, () => enregistrer(l), 'o', vivant.occupe)),
         vivant.info && !vivant.occupe && h('p', { className: 'ok' }, vivant.info),
         vivant.recharge && h('section', { className: 'p alerte', role: 'status' }, h('div', { className: 'l' }, h('strong', { className: 'e' }, '⚡ ' + T('Vos crédits sont rechargés.') + (faire.length ? ' ' + T('Pistes en attente : %lld', faire.length) : '')), Bt('OK', () => { vivant.recharge = false; peindre(); }))),

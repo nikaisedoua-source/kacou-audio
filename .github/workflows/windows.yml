@@ -15,7 +15,7 @@ jobs:
       - name: Copier la version Web
         run: |
           New-Item -ItemType Directory web | Out-Null
-          Copy-Item ../*.js, ../*.html, ../*.css, ../*.png, ../*.webmanifest, ../*.mp3 web/
+          Copy-Item ../*.js, ../*.html, ../*.css, ../*.png, ../*.webmanifest, ../*.mp3, ../lame.LICENSE web/
       - run: npm run exe
       - name: Installer et essayer
         run: |
