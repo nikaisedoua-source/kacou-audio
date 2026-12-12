@@ -1,11 +1,11 @@
 {
- "version": "3.5.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.0/Kacou-Audio-Mac.dmg",
- "sha256": "fc53a12aab9a41febbbd3e55fc1f5e1971f72f26d530e3ff1f1b2911dd6fa949",
+ "version": "3.5.1",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.1/Kacou-Audio-Mac.dmg",
+ "sha256": "6ee9e60d9966a0bda310a0328f68e5a53a5e2da9beba2c3d0f7a53475e2360d1",
  "notes": {
-  "fr": "Nouveau sur Mac : le bouton « Demander ». Posez une question avec vos mots, l'IA d'Apple répond sur votre Mac, gratuitement et sans connexion.",
-  "en": "New on Mac: the “Ask” button. Ask a question in your own words, Apple's AI answers on your Mac, for free and offline.",
-  "es": "Nuevo en Mac: el botón «Preguntar». Haga una pregunta con sus palabras, la IA de Apple responde en su Mac, gratis y sin conexión.",
-  "pt": "Novo no Mac: o botão “Perguntar”. Faça uma pergunta com suas palavras, a IA da Apple responde no seu Mac, de graça e sem conexão."
+  "fr": "« Kc » se lit maintenant « Kacou » partout, par exemple « Kc.94 » devient « Kacou 94 ».",
+  "en": "“Kc” is now read as “Kacou” everywhere, for example “Kc.94” becomes “Kacou 94”.",
+  "es": "«Kc» ahora se lee «Kacou» en todas partes; por ejemplo, «Kc.94» se convierte en «Kacou 94».",
+  "pt": "“Kc” agora é lido “Kacou” em todo lugar; por exemplo, “Kc.94” vira “Kacou 94”."
  }
 }
