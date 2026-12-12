@@ -1,11 +1,11 @@
 {
- "version": "3.5.1",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.1/Kacou-Audio-Mac.dmg",
- "sha256": "6ee9e60d9966a0bda310a0328f68e5a53a5e2da9beba2c3d0f7a53475e2360d1",
+ "version": "3.5.2",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.2/Kacou-Audio-Mac.dmg",
+ "sha256": "4266302d21e72f11a79779c40e3d5b9b621373c998079ca4b4c973c392cc989e",
  "notes": {
-  "fr": "« Kc » se lit maintenant « Kacou » partout, par exemple « Kc.94 » devient « Kacou 94 ».",
-  "en": "“Kc” is now read as “Kacou” everywhere, for example “Kc.94” becomes “Kacou 94”.",
-  "es": "«Kc» ahora se lee «Kacou» en todas partes; por ejemplo, «Kc.94» se convierte en «Kacou 94».",
-  "pt": "“Kc” agora é lido “Kacou” em todo lugar; por exemplo, “Kc.94” vira “Kacou 94”."
+  "fr": "Toutes les langues lues par ElevenLabs sont proposées (145 sur le site et Windows), chacune avec son nom.",
+  "en": "Every language ElevenLabs can read is now offered (145 on the website and Windows), each with its name.",
+  "es": "Ahora se ofrecen todos los idiomas que lee ElevenLabs (145 en el sitio y Windows), cada uno con su nombre.",
+  "pt": "Agora são oferecidos todos os idiomas que o ElevenLabs lê (145 no site e no Windows), cada um com seu nome."
  }
 }
