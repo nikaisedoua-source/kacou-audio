@@ -1,11 +1,11 @@
 {
- "version": "3.3.1",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.3.1/Kacou-Audio-Mac.dmg",
- "sha256": "60ec0d07a56250551ef57f585560c7e3ef5b853090c7d7576036870ba7a5c37a",
+ "version": "3.4.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.4.0/Kacou-Audio-Mac.dmg",
+ "sha256": "73ef0d9c8cf6567be313414880ce29957de50b33cbf22a61d54b46531817593c",
  "notes": {
-  "fr": "Nouveau : une voix maya (yucatèque) dans « Mes voix ».",
-  "en": "New: a Maya (Yucatec) voice in “My voices”.",
-  "es": "Nuevo: una voz maya (yucateca) en «Mis voces».",
-  "pt": "Novo: uma voz maia (iucateque) em “Minhas vozes”."
+  "fr": "Nouveau : un seul MP3 avec toutes les pistes (256 kbit/s, stéréo). Sur Mac, l'Atelier montre l'avancement des apprentissages et propose « Reprendre ».",
+  "en": "New: one MP3 with all the tracks (256 kbps, stereo). On Mac, the Workshop shows training progress and offers “Resume”.",
+  "es": "Nuevo: un solo MP3 con todas las pistas (256 kbit/s, estéreo). En Mac, el Taller muestra el avance de los aprendizajes y propone «Reanudar».",
+  "pt": "Novo: um único MP3 com todas as faixas (256 kbit/s, estéreo). No Mac, a Oficina mostra o progresso dos aprendizados e oferece “Retomar”."
  }
 }
