@@ -1,11 +1,11 @@
 {
- "version": "3.4.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.4.0/Kacou-Audio-Mac.dmg",
- "sha256": "73ef0d9c8cf6567be313414880ce29957de50b33cbf22a61d54b46531817593c",
+ "version": "3.5.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.5.0/Kacou-Audio-Mac.dmg",
+ "sha256": "fc53a12aab9a41febbbd3e55fc1f5e1971f72f26d530e3ff1f1b2911dd6fa949",
  "notes": {
-  "fr": "Nouveau : un seul MP3 avec toutes les pistes (256 kbit/s, stéréo). Sur Mac, l'Atelier montre l'avancement des apprentissages et propose « Reprendre ».",
-  "en": "New: one MP3 with all the tracks (256 kbps, stereo). On Mac, the Workshop shows training progress and offers “Resume”.",
-  "es": "Nuevo: un solo MP3 con todas las pistas (256 kbit/s, estéreo). En Mac, el Taller muestra el avance de los aprendizajes y propone «Reanudar».",
-  "pt": "Novo: um único MP3 com todas as faixas (256 kbit/s, estéreo). No Mac, a Oficina mostra o progresso dos aprendizados e oferece “Retomar”."
+  "fr": "Nouveau sur Mac : le bouton « Demander ». Posez une question avec vos mots, l'IA d'Apple répond sur votre Mac, gratuitement et sans connexion.",
+  "en": "New on Mac: the “Ask” button. Ask a question in your own words, Apple's AI answers on your Mac, for free and offline.",
+  "es": "Nuevo en Mac: el botón «Preguntar». Haga una pregunta con sus palabras, la IA de Apple responde en su Mac, gratis y sin conexión.",
+  "pt": "Novo no Mac: o botão “Perguntar”. Faça uma pergunta com suas palavras, a IA da Apple responde no seu Mac, de graça e sem conexão."
  }
 }
