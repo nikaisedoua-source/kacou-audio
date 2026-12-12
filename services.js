@@ -137,7 +137,7 @@ const SERVICES = {
     async modeles() { return [{ id: 'gemini-3.8-flash-lite-tts', nom: 'Gemini 3.8 Flash-Lite', max: 5000, rang: 16 }, { id: 'gemini-3.8-flash-tts', nom: 'Gemini 3.8 Flash', max: 5000, rang: 23 }]; },
     async voix() { return mots('Zephyr Puck Charon Kore Fenrir Leda Orus Aoede Callirrhoe Autonoe Enceladus Iapetus Umbriel Algieba Despina Erinome Algenib Rasalgethi Laomedeia Achernar Alnilam Schedar Gacrux Pulcherrima Achird Zubenelgenubi Vindemiatrix Sadachbia Sadaltager Sulafat').sort().map(n => V(n, n)); },
     async parler(d) {
-      const j = await payeJ(this, '/v1beta/interactions', { corps: { model: d.modele, input: [{ type: 'user_input', content: [{ type: 'text', text: d.texte }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: d.voix }] } } });
+      const j = await payeJ(this, '/v1beta/interactions', { corps: { model: d.modele, input: [{ type: 'user_input', content: [{ type: 'text', text: d.texte, ...(d.jeu ? { annotations: [{ type: 'speech_metadata', style: d.jeu }] } : {}) }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: d.voix }] } } });
       const l = (j.steps || []).filter(x => x.type === 'model_output').flatMap(x => x.content || []).filter(x => x.type === 'audio' && x.data);
       return { son: b64(l.at(-1)?.data, this.nom) };
     }
@@ -172,7 +172,10 @@ const SERVICES = {
       const x = d.texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), p = (n, v) => { v = Math.round(v); return v ? ` ${n}='${v > 0 ? '+' : ''}${v}%'` : ''; };
       if (!/^[\w-]+$/.test(d.voix)) throw new Refus(T("Choisissez une voix. Rien n'a été dépensé."));
       const pr = p('rate', (d.vitesse - 1) * 100) + p('pitch', d.r('hauteur', 0));
-      return { son: await octets(this, '/cognitiveservices/v1', { brut: `<speak version='1.0' xml:lang='${d.voix.split('-').slice(0, 2).join('-')}'><voice name='${d.voix}'>${pr ? `<prosody${pr}>${x}</prosody>` : x}</voice></speak>`, entetes: { 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': d.format || 'audio-24khz-96kbitrate-mono-mp3' } }) };
+      // Voix off : un style de jeu (mstts:express-as). Une voix qui ne connaît pas ce style l'ignore.
+      const [st, force] = String(d.jeu || '').split('|'), jeu = /^[\w-]+$/.test(st || '') ? ` style='${st}'${+force ? ` styledegree='${Math.min(2, Math.max(.01, +force))}'` : ''}` : '';
+      let c = pr ? `<prosody${pr}>${x}</prosody>` : x; if (jeu) c = `<mstts:express-as${jeu}>${c}</mstts:express-as>`;
+      return { son: await octets(this, '/cognitiveservices/v1', { brut: `<speak version='1.0'${jeu ? " xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts'" : ''} xml:lang='${d.voix.split('-').slice(0, 2).join('-')}'><voice name='${d.voix}'>${c}</voice></speak>`, entetes: { 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': d.format || 'audio-24khz-96kbitrate-mono-mp3' } }) };
     }
   },
   inworld: {

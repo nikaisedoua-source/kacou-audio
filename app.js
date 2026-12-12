@@ -123,7 +123,7 @@ async function connecter() {
 async function parler(texte, v) {
   const s = S(), r = reg(s.id), m = modele(), f = r.format && s.formats.some(x => x[0] === r.format) ? r.format : '';
   const lire = (k, d) => { const b = s.boutons.find(x => x.id === k), n = r.boutons[k]; return n == null || !b ? (b?.def ?? d) : Math.min(b.max, Math.max(b.min, n)); };
-  return s.parler({ texte, voix: v, modele: m.id, langue: etat.langue, connue: !!m.langues && parle(m), format: f, renfort: r.renfort, vitesse: lire('vitesse', 1), r: lire });
+  return s.parler({ texte, voix: v, modele: m.id, langue: etat.langue, connue: !!m.langues && parle(m), format: f, renfort: r.renfort, vitesse: lire('vitesse', 1), r: lire, jeu: vivant.jeu || null });
 }
 /// Met les boutons comme sur le site, pour la voix choisie. Gratuit.
 async function reprendreReglages() {
@@ -252,7 +252,7 @@ const Seg = (l, v, f) => h('span', { className: 'seg' }, l.map(([a, b]) => h('bu
 const ext = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t + ' ↗');
 function demander(titre, texte, oui, non = T('Annuler')) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(non, () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
 const pret = l => l.filter(p => p.ext).length;
-const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['versets', 'Versets'], ['voix', 'Voix'], ['compteur', 'Compteur'], ['guide', 'Guide']];
+const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['versets', 'Versets'], ['voix', 'Voix'], ['voixoff', 'Voix off'], ['compteur', 'Compteur'], ['guide', 'Guide']];
 function aller(p) { etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
 let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
 function dessiner() {
@@ -274,6 +274,7 @@ chapitre.ouverts = {};
 const SORTIE = 'https://github.com/nikaisedoua-source/kacou-audio/releases/latest/download/', installee = location.protocol === 'app:';
 const etatBas = () => { const e = document.querySelector('#etat span'); if (e) e.textContent = vivant.info; };
 const VUES = {
+  voixoff: () => PageVoixOff(),
   studio() {
     const l = etat.pistes, s = S(), m = modele(), faire = l.filter(p => !p.ext), mal = l.filter(p => p.ext && soucis(p).length).length;
     if (!vivant.occupe) controler(l);
