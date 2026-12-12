@@ -123,6 +123,7 @@ function StylesVO(v, st) {
     STYLES_VO.familles.map(f => [h('h3', { className: 'famille' }, dit(f.nom)), h('div', { className: 'styles' }, tousVO().filter(x => x.famille === f.id).map(carte))]));
 }
 function EditionStyleVO(v, ed) {
+  if (!tousVO().some(x => x.id === ed.base)) ed.base = 'recit';   // style retiré du catalogue
   const fermer = () => { vivant.styleVO = null; peindre(); };
   const garder = () => { const nom = ed.nom.trim(); if (!nom) return; const m = { id: ed.id, nom, description: ed.description.trim(), base: ed.base, rythme: ed.rythme };
     const i = v.mesStyles.findIndex(x => x.id === m.id); if (i >= 0) v.mesStyles[i] = m; else v.mesStyles.push(m); v.style = m.id; vivant.styleVO = null; sauver(); peindre(); };
