@@ -86,7 +86,8 @@ function conseilVO(jeu) {
 function PageVoixOff() {
   const v = vo(), st = styleVO(), s = S(), jeu = jeuVO(), google = !!cle('google'), m = modele(), occupe = vivant.occupe || vivant.prepare;
   const peutReecrire = google, script = v.script.trim();
-  return [h('h1', {}, T('Voix off')), h('p', { className: 'sous' }, T('Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…')),
+  return [h('h1', {}, T('Voix off pour vidéos')), h('p', { className: 'sous' }, T('Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…')),
+    h('div', { className: 'apercu-apart', role: 'note' }, h('b', {}, '🎬'), h('div', {}, h('strong', {}, T('Espace à part : la voix de vos vidéos')), h('p', {}, T("Ce n'est pas pour les sermons. Vous écrivez le texte d'une vidéo, et une voix le lit dans un style. Vos sermons ne sont pas touchés : ces audios sont rangés à part.")))),
     StylesVO(v, st),
     P(T('Le texte'), Seg([[true, T('Réécrire pour la vidéo')], [false, T('Garder mon texte')]], v.reecrire, x => { v.reecrire = x; sauver(); peindre(); }),
       h('p', { className: 'n', style: v.reecrire && !peutReecrire ? 'color:var(--ambre)' : null }, v.reecrire ? (peutReecrire ? T('Réécrit par Google Gemini, avec votre clé. Relisez : l\'IA peut se tromper.') : T('Pour réécrire, connectez Google Gemini dans Voix (gratuit chaque mois).')) : T('Vos mots restent tels quels. Seuls le ton et les pauses sont ajoutés.')),
