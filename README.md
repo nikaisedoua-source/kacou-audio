@@ -1,4 +1,4 @@
-# Dec Audio Studio
+# Dec Studio Audio Vidéo
 
 Créé par Decassan Nikaise.
 

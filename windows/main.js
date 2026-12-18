@@ -1,5 +1,5 @@
 'use strict';
-// Dec Audio Studio (créé par Decassan Nikaise) pour Windows : la version Web dans une vraie fenêtre, avec les mises à jour.
+// Dec Studio Audio Vidéo (créé par Decassan Nikaise) pour Windows : la version Web dans une vraie fenêtre, avec les mises à jour.
 const { app, BrowserWindow, Menu, dialog, net, protocol, session, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
@@ -10,10 +10,10 @@ app.setPath('userData', path.join(app.getPath('appData'), 'Kacou Audio'));
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 const MOTS = {
-  fr: { neuf: 'Une nouvelle version de Dec Audio Studio est prête : %', garde: 'Vos textes, vos audios et vos réglages sont gardés.', oui: 'Installer', non: 'Plus tard', encours: 'Un enregistrement est en cours', perdu: "Si vous quittez, l'audio en cours peut être payé sans être rangé.", rester: 'Rester', quitter: 'Quitter', copier: 'Copier', coller: 'Coller', couper: 'Couper', tout: 'Tout sélectionner', echec: "La mise à jour n'a pas pu s'installer. Réessayez plus tard." },
-  en: { neuf: 'A new version of Dec Audio Studio is ready: %', garde: 'Your texts, audio files and settings are kept.', oui: 'Install', non: 'Later', encours: 'A recording is in progress', perdu: 'If you quit, the current audio may be paid for without being saved.', rester: 'Stay', quitter: 'Quit', copier: 'Copy', coller: 'Paste', couper: 'Cut', tout: 'Select all', echec: 'The update could not be installed. Try again later.' },
-  es: { neuf: 'Hay una nueva versión de Dec Audio Studio: %', garde: 'Sus textos, audios y ajustes se conservan.', oui: 'Instalar', non: 'Más tarde', encours: 'Hay una grabación en curso', perdu: 'Si sale, el audio en curso puede cobrarse sin guardarse.', rester: 'Quedarse', quitter: 'Salir', copier: 'Copiar', coller: 'Pegar', couper: 'Cortar', tout: 'Seleccionar todo', echec: 'No se pudo instalar la actualización. Inténtelo más tarde.' },
-  pt: { neuf: 'Há uma nova versão do Dec Audio Studio: %', garde: 'Seus textos, áudios e ajustes são guardados.', oui: 'Instalar', non: 'Mais tarde', encours: 'Há uma gravação em andamento', perdu: 'Se sair, o áudio atual pode ser cobrado sem ser guardado.', rester: 'Ficar', quitter: 'Sair', copier: 'Copiar', coller: 'Colar', couper: 'Recortar', tout: 'Selecionar tudo', echec: 'Não foi possível instalar a atualização. Tente mais tarde.' }
+  fr: { neuf: 'Une nouvelle version de Dec Studio Audio Vidéo est prête : %', garde: 'Vos textes, vos audios et vos réglages sont gardés.', oui: 'Installer', non: 'Plus tard', encours: 'Un enregistrement est en cours', perdu: "Si vous quittez, l'audio en cours peut être payé sans être rangé.", rester: 'Rester', quitter: 'Quitter', copier: 'Copier', coller: 'Coller', couper: 'Couper', tout: 'Tout sélectionner', echec: "La mise à jour n'a pas pu s'installer. Réessayez plus tard." },
+  en: { neuf: 'A new version of Dec Studio Audio Vidéo is ready: %', garde: 'Your texts, audio files and settings are kept.', oui: 'Install', non: 'Later', encours: 'A recording is in progress', perdu: 'If you quit, the current audio may be paid for without being saved.', rester: 'Stay', quitter: 'Quit', copier: 'Copy', coller: 'Paste', couper: 'Cut', tout: 'Select all', echec: 'The update could not be installed. Try again later.' },
+  es: { neuf: 'Hay una nueva versión de Dec Studio Audio Vidéo: %', garde: 'Sus textos, audios y ajustes se conservan.', oui: 'Instalar', non: 'Más tarde', encours: 'Hay una grabación en curso', perdu: 'Si sale, el audio en curso puede cobrarse sin guardarse.', rester: 'Quedarse', quitter: 'Salir', copier: 'Copiar', coller: 'Pegar', couper: 'Cortar', tout: 'Seleccionar todo', echec: 'No se pudo instalar la actualización. Inténtelo más tarde.' },
+  pt: { neuf: 'Há uma nova versão do Dec Studio Audio Vidéo: %', garde: 'Seus textos, áudios e ajustes são guardados.', oui: 'Instalar', non: 'Mais tarde', encours: 'Há uma gravação em andamento', perdu: 'Se sair, o áudio atual pode ser cobrado sem ser guardado.', rester: 'Ficar', quitter: 'Sair', copier: 'Copiar', coller: 'Colar', couper: 'Recortar', tout: 'Selecionar tudo', echec: 'Não foi possível instalar a atualização. Tente mais tarde.' }
 };
 let fenetre = null, langue = '', bilan = { version: app.getVersion(), erreurs: [], maj: [] };
 const M = k => (MOTS[langue] || MOTS[app.getLocale().slice(0, 2)] || MOTS.en)[k];
@@ -23,7 +23,7 @@ const libre = (dir, nom) => { const { name, ext } = path.parse(nom); let p = pat
 const dehors = u => { try { if (new URL(u).protocol === 'https:') shell.openExternal(u); } catch {} };
 
 function ouvrir() {
-  fenetre = new BrowserWindow({ width: 1240, height: 860, minWidth: 420, minHeight: 560, backgroundColor: '#161618', title: 'Dec Audio Studio', autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+  fenetre = new BrowserWindow({ width: 1240, height: 860, minWidth: 420, minHeight: 560, backgroundColor: '#161618', title: 'Dec Studio Audio Vidéo', autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
   const w = fenetre.webContents;
   w.setWindowOpenHandler(({ url }) => { dehors(url); return { action: 'deny' }; });
   w.on('will-navigate', (e, u) => { if (!u.startsWith('app://kacou/')) { e.preventDefault(); dehors(u); } });
@@ -36,10 +36,12 @@ function ouvrir() {
 }
 
 // Les audios arrivent dans Musique, dossier Dec Audio Studio, et le dossier s'ouvre.
+// Les images et les vidéos de l'espace à part vont dans Images et Vidéos, pour ne pas les mélanger aux audios.
+const rangement = nom => /\.(png|jpe?g|webp)$/i.test(nom) ? 'pictures' : /\.(mp4|webm|mov)$/i.test(nom) ? 'videos' : 'music';
 function rangements() {
   let montre = null;
   session.defaultSession.on('will-download', (e, d) => {
-    const dir = path.join(app.getPath('music'), 'Dec Audio Studio'); fs.mkdirSync(dir, { recursive: true });
+    const r = rangement(d.getFilename()), dir = path.join(app.getPath(r), r === 'music' ? 'Dec Audio Studio' : 'Dec Studio Audio Vidéo'); fs.mkdirSync(dir, { recursive: true });
     const p = libre(dir, path.basename(d.getFilename())); d.setSavePath(p);
     d.once('done', (x, etat) => { if (etat !== 'completed') return; bilan.fichier = p; clearTimeout(montre); if (!ESSAI) montre = setTimeout(() => shell.showItemInFolder(p), 800); });
   });

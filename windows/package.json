@@ -1,9 +1,9 @@
 {
   "name": "kacou-audio",
   "productName": "Dec Audio Studio",
-  "version": "3.7.2",
+  "version": "3.10.0",
   "private": true,
-  "description": "Dec Audio Studio – créé par Decassan Nikaise",
+  "description": "Dec Studio Audio Vidéo – créé par Decassan Nikaise",
   "author": "Decassan Nikaise",
   "main": "main.js",
   "scripts": {
@@ -38,7 +38,7 @@
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": "always",
-      "shortcutName": "Dec Audio Studio",
+      "shortcutName": "Dec Studio Audio Vidéo",
       "deleteAppDataOnUninstall": false
     },
     "publish": [

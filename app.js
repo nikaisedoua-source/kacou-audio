@@ -1,5 +1,5 @@
 'use strict';
-// Dec Audio Studio (créé par Decassan Nikaise), version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
+// Dec Studio Audio Vidéo (créé par Decassan Nikaise), version Web. Rien ne passe par un serveur à nous : le texte et la clé vont seulement au service choisi.
 const LANGUES_APP = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português' };
 const LANGUES_VOIX = [...new Set([...mots('af am ar as az be bg bn bs ca ceb cs cy da de el en es et eu fa fi fil fr ga gl gu ha he hi hr hu hy id ig is it ja jv ka kk km kn ko ky la lb ln lo lt lv mg mk ml mn mr ms my ne nl no or pa pl ps pt ro ru rw sd si sk sl sm sn so sq sr st su sv sw ta te tg th ti tk tn tr ts tt uk ur uz vi wo xh yo yue zh zu bm bci dyu ee ewo ff fon kg lg lu lua sg ace gcf ast ban ba bew bhb bik doi fan ilo jam kab kam ks kok luy mak mt mi mfe oc ryu pap sas ckb suk bo ug zza ny')])];
 // Des langues qu'ElevenLabs lit, mais que certains navigateurs ne savent pas nommer.
@@ -7,7 +7,7 @@ const LANGUES_OUBLIEES = { gcf: ['Créole antillais', 'Antillean Creole', 'Criol
 const lire = (k, d, o = localStorage) => { try { return JSON.parse(o.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v, o = localStorage) => o.setItem(k, JSON.stringify(v));
 let memoire = {};                                        // clés gardées seulement jusqu'à la fermeture de la page
-const etat = { page: 'guide', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', fiches: [], reference: false, nomsBons: [], reponses: {}, ...lire('kacou.etat', {}) };
+const etat = { page: 'audios', source: 'elevenlabs', langue: 'fr', langueApp: '', reg: {}, mots: [], regles: ['espaces'], entete: true, taille: 3000, pistes: [], nom: '', brouillon: '', fiches: [], reference: false, nomsBons: [], reponses: {}, ...lire('kacou.etat', {}) };
 const JOURNAL = 'kacou.depenses';
 const auto = () => { for (const l of navigator.languages || []) { const c = code(l); if (LANGUES_APP[c]) return c; } return 'en'; };
 const lng = () => LANGUES_APP[etat.langueApp] ? etat.langueApp : auto();
@@ -63,7 +63,7 @@ async function prendre(l) {
     if (!r.length) throw new Refus(T("Cet audio n'est plus dans l'application."));
     const f = iphone && navigator.canShare ? r.map(x => new File([x.octets], x.nom, { type: x.mime })) : null; let remis = false;
     if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (e) { if (e.name === 'AbortError') return; }
-    if (!remis) r.length === 1 ? telecharger(new Blob([r[0].octets], { type: r[0].mime }), r[0].nom) : telecharger(zip(r), (etat.nom || 'Dec Audio Studio') + '.zip');
+    if (!remis) r.length === 1 ? telecharger(new Blob([r[0].octets], { type: r[0].mime }), r[0].nom) : telecharger(zip(r), (etat.nom || 'Dec Studio Audio Vidéo') + '.zip');
     for (const p of eu) p.pris = true; sauver();
   } catch (e) { vivant.refus = e.message; }
   peindre();
@@ -87,7 +87,7 @@ async function fusionner(l) {
       for (let i = 0; i < n; i += pas) { garder(e.encodeBuffer(g.subarray(i, i + pas), d.subarray(i, i + pas))); if (i % (pas * 300) === 0) await new Promise(r => setTimeout(r)); }
     }
     garder(e.flush());
-    const nom = fichier({ nom: (etat.nom || 'Dec Audio Studio') + ' – ' + T('complet') }, 'mp3'), blob = new Blob(morceaux, { type: 'audio/mpeg' }), f = iphone && navigator.canShare ? [new File([blob], nom, { type: 'audio/mpeg' })] : null;
+    const nom = fichier({ nom: (etat.nom || 'Dec Studio Audio Vidéo') + ' – ' + T('complet') }, 'mp3'), blob = new Blob(morceaux, { type: 'audio/mpeg' }), f = iphone && navigator.canShare ? [new File([blob], nom, { type: 'audio/mpeg' })] : null;
     let remis = false;
     if (f && navigator.canShare({ files: f })) try { await navigator.share({ files: f }); remis = true; } catch (x) { if (x.name === 'AbortError') remis = true; }
     if (!remis) telecharger(blob, nom);
@@ -252,19 +252,34 @@ const Seg = (l, v, f) => h('span', { className: 'seg' }, l.map(([a, b]) => h('bu
 const ext = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t + ' ↗');
 function demander(titre, texte, oui, non = T('Annuler')) { return new Promise(f => { const d = h('dialog', {}, h('h2', {}, titre), h('p', { style: 'white-space:pre-line' }, texte), h('div', { className: 'l' }, h('span', { className: 'e' }), Bt(non, () => d.close('')), Bt(oui, () => d.close('oui'), 'o'))); d.onclose = () => { d.remove(); f(d.returnValue === 'oui'); }; document.body.append(d); d.showModal(); }); }
 const pret = l => l.filter(p => p.ext).length;
-const PAGES = [['studio', 'Studio'], ['texte', 'Texte'], ['versets', 'Versets'], ['voix', 'Voix'], ['voixoff', 'Voix off'], ['compteur', 'Compteur'], ['guide', 'Guide']];
-function aller(p) { etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
+// Le menu, rangé par espace puis par groupe, avec un accueil par espace et l'aide toujours en bas (18/12/2026).
+// [page, nom, icône, phrase de l'accueil]
+const MENU = {
+  audios: [['Créer', [['studio', 'Studio', '🎙️', 'Ajoutez un texte pour créer votre première cassette.'], ['texte', 'Texte', '📄', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['versets', 'Versets', '📖', 'Mettez à jour un ou plusieurs versets : chaque verset devient un audio séparé.']]],
+    ['Réglages', [['voix', 'Voix', '🎚️', 'Choisissez un service, connectez votre compte, puis votre voix.'], ['compteur', 'Compteur', '⏱️', "L'aiguille ne dépasse jamais votre plafond."]]]],
+  videos: [['Créer', [['videosia', 'Créer une vidéo', '✨', 'Décrivez ce que vous voulez voir : une IA le filme.'], ['traduire', 'Traduire une vidéo', '🌍', 'Votre vidéo parle une autre langue, avec la même image. Gratuit, sur Mac.'], ['voixoff', 'Voix off', '🎬', 'Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…']]]],
+  images: [['Créer', [['imagesia', 'Créer une image', '🖼️', 'Décrivez ce que vous voulez voir : une IA le dessine.']]]]
+};
+const PAGES = [['audios', 'Accueil'], ['videos', 'Accueil'], ['images', 'Accueil'], ...Object.values(MENU).flatMap(g => g.flatMap(([, l]) => l)), ['guide', 'Aide et réglages']];
+// Trois grandes portes : Audios (les sermons), Vidéos et Images. Chacune montre seulement ses outils (demandé le 13/12/2026).
+const ESPACES = [['audios', 'Audios', '🎙️'], ['videos', 'Vidéos', '🎬'], ['images', 'Images', '🖼️']];
+const espaceDe = p => p === 'guide' ? (etat.espace || 'audios') : MENU[p] ? p : Object.keys(MENU).find(k => MENU[k].some(([, l]) => l.some(([q]) => q === p))) || 'audios';
+function aller(p) { if (p !== 'guide') { etat.espace = espaceDe(p); (etat.dernieres ||= {})[etat.espace] = p; } etat.page = p; vivant.refus = ''; peindre(); scrollTo(0, 0); }
 let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
 function dessiner() {
   document.documentElement.lang = lng(); 
   const f = document.activeElement, id = f?.id, pos = [f?.selectionStart, f?.selectionEnd], defile = document.querySelector('.liste')?.scrollTop;
-  const s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter'), recharge = cle(s.id) && !gratuit() && vivant.compte?.retour > Date.now() && T('recharge le %@', new Date(vivant.compte.retour).toLocaleDateString(lng(), { day: 'numeric', month: 'long' }));
+  const esp = espaceDe(etat.page), s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter'), recharge = cle(s.id) && !gratuit() && vivant.compte?.retour > Date.now() && T('recharge le %@', new Date(vivant.compte.retour).toLocaleDateString(lng(), { day: 'numeric', month: 'long' }));
   document.getElementById('app').replaceChildren(
-    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), 'DEC AUDIO'), PAGES.filter(([k]) => k !== 'voixoff').map(([k, n]) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, T(n))),
-      // « Voix off » : un espace à part, sans lien avec les sermons, rangé loin du reste pour ne pas confondre.
-      h('div', { className: 'apart' }, h('small', {}, T('À part · Vidéos')), h('button', { type: 'button', 'aria-current': etat.page === 'voixoff' ? 'page' : null, onclick: () => aller('voixoff'), title: T('Un espace à part pour lire vos textes de vidéo. Il ne touche ni vos sermons, ni vos cassettes.') }, h('strong', {}, '🎬 ' + T('Voix off pour vidéos')), h('span', {}, T('Sans lien avec les sermons')))),
-      h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so, recharge && h('br'), recharge && h('small', { style: 'color:var(--ambre)' }, recharge))),
-    h('main', {}, VUES[etat.page](), vivant.refus && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
+    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), h('span', {}, 'DEC STUDIO', h('small', {}, T('Audio · Vidéo')))),
+      h('div', { className: 'espaces', role: 'tablist' }, ESPACES.map(([k, n, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(esp === k), disabled: vivant.occupe && esp !== k, onclick: () => aller(etat.dernieres?.[k] || k) }, h('b', {}, i), T(n)))),
+      Entree(esp, '🏠', T('Accueil')),
+      MENU[esp].map(([g, l]) => h('div', { className: 'groupe' }, h('small', {}, T(g)), l.map(([k, n, i]) => Entree(k, i, T(n), k === 'traduire' && 'Mac')))),
+      esp !== 'audios' && h('p', { className: 'n note-espace' }, T('Rien ici ne touche vos sermons.')),
+      h('div', { className: 'pied' }, Entree('guide', '❔', T('Aide et réglages')),
+        esp === 'audios' ? h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so, recharge && h('br'), recharge && h('small', { style: 'color:var(--ambre)' }, recharge))
+          : h('div', { className: 'bas' }, h('strong', {}, T('Images et vidéos')), h('br'), mediaEtat().plafond == null ? T('Plafond du mois : à fixer') : T('Ce mois-ci : %@ sur %@', usd(moisM()), usd(mediaEtat().plafond))))),
+    h('main', { className: /^(videos|images)ia$/.test(etat.page) || MENU[etat.page] ? 'large' : '' }, VUES[etat.page](), vivant.refus && !/^(videos|images)ia$/.test(etat.page) && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
     h('div', { id: 'etat', role: 'status', hidden: !vivant.occupe }, h('span', { className: 'e', style: 'flex:1' }, vivant.info), Bt(vivant.stop ? T("Arrêt après l'audio en cours") : T('Arrêter'), () => { vivant.stop = true; peindre(); }, 'r', vivant.stop)));
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch {} } }
   if (defile) { const l = document.querySelector('.liste'); if (l) l.scrollTop = defile; }
@@ -276,8 +291,28 @@ const chapitre = c => h('details', { className: 'chap', open: !!chapitre.ouverts
 chapitre.ouverts = {};
 const SORTIE = 'https://github.com/nikaisedoua-source/kacou-audio/releases/latest/download/', installee = location.protocol === 'app:';
 const etatBas = () => { const e = document.querySelector('#etat span'); if (e) e.textContent = vivant.info; };
+const Entree = (k, i, n, badge) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, h('b', { className: 'ic', 'aria-hidden': 'true' }, i), h('span', {}, n), badge && h('em', { className: 'badge-nav' }, badge));
+// L'accueil de chaque espace : de grandes cartes « Que voulez-vous faire ? »
+const TITRES_ESP = { audios: ['Vos audios', 'Vos documents deviennent des audios, dans votre langue.'], videos: ['Vos vidéos', 'Créer, traduire et mettre une voix sur vos vidéos.'], images: ['Vos images', "Des images créées par l'IA, au prix annoncé avant de créer."] };
+function Accueil(e) {
+  return [h('h1', {}, T(TITRES_ESP[e][0])), h('p', { className: 'sous' }, T(TITRES_ESP[e][1])), h('h2', { className: 'q-accueil' }, T('Que voulez-vous faire ?')),
+    MENU[e].map(([g, l]) => h('section', { className: 'accueil' }, h('small', { className: 'etiq' }, T(g)), h('div', { className: 'cartes-accueil' }, l.map(([k, n, i, d]) =>
+      h('button', { type: 'button', className: 'carte-accueil', onclick: () => aller(k) }, h('b', { 'aria-hidden': 'true' }, i), h('strong', {}, T(n), k === 'traduire' && h('em', { className: 'badge-nav' }, 'Mac')), h('span', {}, T(d))))))),
+    e !== 'audios' && h('p', { className: 'n' }, T('Rien ici ne touche vos sermons.'))];
+}
+// « Traduire une vidéo » se fait sur Mac (dictée et traduction d'Apple, gratuites et sans Internet).
+function PageTraduire() {
+  return [h('h1', {}, T('Traduire une vidéo')), h('p', { className: 'sous' }, T('Votre vidéo parle une autre langue, avec la même image. Gratuit, sur Mac.')),
+    P(T('Comment ça marche'), [['👂', 'Le Mac écoute la vidéo', "La dictée d'Apple note chaque phrase et son heure exacte."], ['🌍', 'Il traduit chaque phrase', "La traduction d'Apple, sur ce Mac. Vos noms à garder ne bougent pas."], ['✍️', 'Vous relisez', "Corrigez une phrase si besoin, écoutez-la : c'est vous qui décidez."], ['🎬', 'La vidéo parle votre langue', "Même image, au pixel près. Le son d'origine reste en fond, tout bas. Sous-titres en plus."]].map(([i, a, b], n) =>
+      h('div', { className: 'l' }, h('b', { className: 'ic-etape', 'aria-hidden': 'true' }, i), h('span', { className: 'e' }, h('strong', {}, (n + 1) + '. ' + T(a)), h('br'), h('small', {}, T(b)))))),
+    P(T('Sur Mac seulement'), h('p', {}, T("Tout se fait sur le Mac, gratuitement : rien ne part sur Internet. Il faut macOS 26 ou plus récent.")),
+      installee ? h('p', { className: 'n' }, T("Ouvrez l'application sur un Mac.")) : h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac')))];
+}
 const VUES = {
+  audios: () => Accueil('audios'), videos: () => Accueil('videos'), images: () => Accueil('images'), traduire: PageTraduire,
   voixoff: () => PageVoixOff(),
+  videosia: () => PageMedias('video'),
+  imagesia: () => PageMedias('image'),
   studio() {
     const l = etat.pistes, s = S(), m = modele(), faire = l.filter(p => !p.ext), mal = l.filter(p => p.ext && soucis(p).length).length;
     if (!vivant.occupe) controler(l);
@@ -391,7 +426,7 @@ const VUES = {
   },
   guide() {
     const e = [['1. Branchez une voix', "Choisissez un service, ouvrez son site, copiez votre clé et collez-la."], ['2. Fixez votre plafond', "Écrivez combien vous acceptez de dépenser par mois, puis Valider. L'application s'arrête avant de le dépasser."], ['3. Ajoutez un texte', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['4. Soignez la lecture', "Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou."], ['5. Enregistrez', 'Le prix est affiché avant.']];
-    return [h('img', { src: 'icon-192.png', alt: '', width: 72, height: 72, style: 'display:block;margin:0 0 8px -6px' }), h('h1', {}, 'Dec Audio Studio'), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')), h('p', { className: 'n', style: 'margin-top:-6px' }, T('Créé par Decassan Nikaise')),
+    return [h('img', { src: 'icon-192.png', alt: '', width: 72, height: 72, style: 'display:block;margin:0 0 8px -6px' }), h('h1', {}, 'Dec Studio Audio Vidéo'), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')), h('p', { className: 'n', style: 'margin-top:-6px' }, T('Créé par Decassan Nikaise')),
       !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
       P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
       P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[1])), () => aller(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[0]), i ? '' : 'o')))),
@@ -400,6 +435,7 @@ const VUES = {
   }
 };
 if (etat.pistes.length) etat.page = 'studio';
+if (!VUES[etat.page]) etat.page = etat.page === 'medias' ? 'imagesia' : 'studio';
 addEventListener('beforeunload', e => { if (vivant.occupe) e.preventDefault(); });
 addEventListener('hashchange', adresse);
 navigator.storage?.persist?.(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
