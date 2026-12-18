@@ -176,3 +176,98 @@ nav .pied{margin-top:auto;padding-top:10px;border-top:1px solid var(--trait)}
 .ic-etape{font-size:22px;width:34px;text-align:center}
 @media(prefers-reduced-motion:reduce){.carte-accueil{transition:none}.carte-accueil:hover{transform:none}}
 @media(max-width:760px){nav button{display:block;width:auto}nav button .ic{display:none}nav .groupe{display:contents}nav .groupe small{display:none}nav .pied{display:contents}nav .badge-nav{display:none}.cartes-accueil{grid-template-columns:1fr}}
+
+/* ===== Deux apparences, comme sur Mac (18/12/2026) : html[data-apparence=aurore|papier], html[data-espace=audios|videos|images] ===== */
+/* Commun */
+main::before{content:attr(data-kicker);display:block;font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--ambre);margin:0 0 10px}main[data-kicker=""]::before{display:none}
+nav .apparence{display:flex;flex-direction:column;gap:6px;padding:6px 8px 10px}nav .apparence small{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
+nav .apparence span,.apparence-page span{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--voile,#ffffff0d)}
+nav .apparence button,.apparence-page button{flex:1;display:block;width:auto;text-align:center;border:0;background:none;color:var(--gris);padding:6px 4px;border-radius:7px;font-size:12px;cursor:pointer}
+nav .apparence button[aria-checked=true],.apparence-page button[aria-checked=true]{background:var(--rel);color:var(--craie);font-weight:600}
+.apparence-page small{display:none}.apparence-page span{max-width:360px}.apparence-page button{font-size:14px;padding:8px}
+.carte-accueil .num,.carte-accueil .fleche{display:none}
+@media(max-width:760px){nav .apparence{display:none}}
+
+/* --- Aurore : sombre, verre, lumière ; une couleur par espace --- */
+html[data-apparence=aurore]{--fond:#0a0b10;--rail:#ffffff08;--pan:#ffffff0b;--rel:#ffffff17;--craie:#f4f3f8;--gris:#a3a5b5;--trait:#ffffff1a;--voile:#ffffff0d;--ambre:#ffb03a;--ambre2:#ff6a3d;--c1:#ff8a2a;--c2:#ff3d6e;--c3:#3d7bff}
+html[data-apparence=aurore][data-espace=videos]{--ambre:#b49cff;--ambre2:#ff5fa8;--c1:#6d4bff;--c2:#ff4fa3;--c3:#2bd9c6}
+html[data-apparence=aurore][data-espace=images]{--ambre:#5ee0c9;--ambre2:#4aa8ff;--c1:#16c7b0;--c2:#3d7bff;--c3:#b46bff}
+html[data-apparence=aurore] body{background:var(--fond)}
+html[data-apparence=aurore] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 40% -4%,color-mix(in srgb,var(--c1) 50%,transparent),transparent 70%),radial-gradient(45% 50% at 92% 6%,color-mix(in srgb,var(--c2) 30%,transparent),transparent 70%),radial-gradient(50% 45% at 62% 104%,color-mix(in srgb,var(--c3) 16%,transparent),transparent 70%),var(--fond);transition:background .6s}
+html[data-apparence=aurore] #app{grid-template-columns:250px 1fr}
+html[data-apparence=aurore] nav{margin:10px;height:calc(100vh - 20px);top:10px;border-radius:20px;border:1px solid var(--trait);background:#14151cb8;-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 20px 60px -30px #000}
+html[data-apparence=aurore] .marque{letter-spacing:0;font-weight:700}html[data-apparence=aurore] .marque strong{font-size:16px}html[data-apparence=aurore] .marque small{letter-spacing:.02em;text-transform:none;font-size:11px;font-weight:500}
+html[data-apparence=aurore] .marque i{width:34px;height:34px;border-radius:10px;justify-content:center;background:linear-gradient(135deg,var(--ambre),var(--ambre2));box-shadow:0 8px 24px -8px var(--ambre)}html[data-apparence=aurore] .marque i b{background:#fff;width:2.5px;height:9px}html[data-apparence=aurore] .marque i b:nth-child(2n){height:15px}html[data-apparence=aurore] .marque i b:nth-child(3){background:#fff;height:12px}
+html[data-apparence=aurore] .espaces{gap:2px;padding:3px;margin:0 0 14px;border-radius:12px;background:#ffffff0d;border:1px solid var(--trait)}
+html[data-apparence=aurore] nav .espaces button{background:none;border-radius:9px;color:var(--gris)}html[data-apparence=aurore] nav .espaces button[aria-selected=true]{background:#ffffff1f;color:var(--craie);box-shadow:inset 0 0 0 1px #ffffff1a}
+html[data-apparence=aurore] nav button{border-radius:10px}html[data-apparence=aurore] nav button:hover{background:#ffffff0a;color:var(--craie)}
+html[data-apparence=aurore] nav button[aria-current=page]{background:color-mix(in srgb,var(--ambre) 18%,transparent);color:var(--craie);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ambre) 35%,transparent)}
+html[data-apparence=aurore] h1{font-size:34px;font-weight:750;letter-spacing:-.02em}
+html[data-apparence=aurore] .p,html[data-apparence=aurore] .pm{background:linear-gradient(160deg,#ffffff10,#ffffff05);border:1px solid var(--trait);border-radius:18px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-apparence=aurore] .s{background:#ffffff08;border-radius:12px}
+html[data-apparence=aurore] .b{border-radius:10px;background:#ffffff14}html[data-apparence=aurore] .b.o{background:linear-gradient(135deg,var(--ambre),var(--ambre2));color:#14110d;box-shadow:0 8px 22px -10px var(--ambre)}
+html[data-apparence=aurore] input[type=text],html[data-apparence=aurore] input[type=password],html[data-apparence=aurore] input[type=number],html[data-apparence=aurore] input[type=search],html[data-apparence=aurore] select,html[data-apparence=aurore] textarea{background:#0000004d;border-radius:10px}
+html[data-apparence=aurore] .q-accueil{font-size:17px;color:var(--gris)}
+html[data-apparence=aurore] .cartes-accueil{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+html[data-apparence=aurore] .carte-accueil{border-radius:20px;padding:22px;min-height:190px;gap:10px;background:linear-gradient(160deg,#ffffff12,#ffffff04);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-apparence=aurore] .carte-accueil b{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;font-size:22px;background:linear-gradient(135deg,var(--ambre),var(--ambre2));box-shadow:0 10px 26px -10px var(--ambre)}
+html[data-apparence=aurore] .carte-accueil strong{font-size:18px}
+html[data-apparence=aurore] .carte-accueil .fleche{display:block;margin-top:auto;text-decoration:none;color:var(--ambre);font-weight:600;font-size:13px}html[data-apparence=aurore] .carte-accueil .fleche em{font-style:normal}
+html[data-apparence=aurore] .carte-accueil:hover,html[data-apparence=aurore] .carte-accueil:focus-visible{border-color:color-mix(in srgb,var(--ambre) 60%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--ambre) 16%,transparent),#ffffff05)}
+html[data-apparence=aurore] .studio-m{--a1:var(--ambre);--a2:var(--ambre2);--aa:color-mix(in srgb,var(--ambre) 15%,transparent)}
+html[data-apparence=aurore] #etat{background:#14151ce6;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+@media(max-width:760px){html[data-apparence=aurore] #app{grid-template-columns:1fr}html[data-apparence=aurore] nav{margin:0;height:auto;top:auto;border-radius:18px 18px 0 0}}
+
+/* --- Papier et encre : clair comme un magazine, une seule couleur (vermillon) --- */
+html[data-apparence=papier]{--fond:#f4efe4;--rail:#ebe4d4;--pan:#fbf8f1;--rel:#e4dccb;--craie:#1b1916;--gris:#6e675a;--ambre:#e0452b;--ambre2:#c8341d;--violet:#e0452b;--rec:#c8281c;--vert:#2f7a4d;--trait:#00000021;--voile:#0000000a;color-scheme:light;--serif:"New York","Iowan Old Style",Charter,Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+html[data-apparence=papier] body{background:var(--fond)}
+html[data-apparence=papier] nav{background:var(--rail)}
+html[data-apparence=papier] .marque{display:block;letter-spacing:0;padding:4px 8px 16px;margin-bottom:14px;border-bottom:2px solid var(--craie)}html[data-apparence=papier] .marque i{display:none}
+html[data-apparence=papier] .marque strong{font:italic 400 30px/1.1 var(--serif);letter-spacing:-.01em}html[data-apparence=papier] .marque small{font:500 10px var(--mono);letter-spacing:.22em;margin-top:6px}
+html[data-apparence=papier] .espaces{gap:0;padding:0;margin:0 0 16px;border:1.5px solid var(--craie)}
+html[data-apparence=papier] nav .espaces button{background:none;border-radius:0;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gris);padding:9px 2px}html[data-apparence=papier] nav .espaces button+button{border-inline-start:1.5px solid var(--craie)}
+html[data-apparence=papier] nav .espaces button b{display:none}html[data-apparence=papier] nav .espaces button[aria-selected=true]{background:var(--craie);color:var(--fond)}
+html[data-apparence=papier] nav button{border-radius:0;color:var(--craie);border-bottom:1px solid var(--trait);padding:11px 4px}html[data-apparence=papier] nav button .ic{display:none}
+html[data-apparence=papier] nav button[data-n]::before{content:attr(data-n);font:500 11px var(--mono);color:var(--gris);width:26px;flex:none}
+html[data-apparence=papier] nav button[aria-current=page]{background:none;font-weight:600}html[data-apparence=papier] nav button[aria-current=page]::before{color:var(--ambre)}html[data-apparence=papier] nav button[aria-current=page]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--ambre);margin-inline-start:auto}
+html[data-apparence=papier] nav button:hover{color:var(--ambre)}
+html[data-apparence=papier] nav .groupe small,html[data-apparence=papier] h2,html[data-apparence=papier] .accueil .etiq,html[data-apparence=papier] .apart small,html[data-apparence=papier] nav .apparence small{font-family:var(--mono);font-weight:500;letter-spacing:.2em;color:var(--gris)}
+html[data-apparence=papier] nav .groupe small{padding:0 4px 2px}
+html[data-apparence=papier] main::before{font-family:var(--mono);font-weight:500;letter-spacing:.3em}
+html[data-apparence=papier] h1{font:400 46px/1.05 var(--serif);letter-spacing:-.02em;margin-bottom:10px}
+html[data-apparence=papier] h3{font-family:var(--serif);font-weight:600}
+html[data-apparence=papier] .p,html[data-apparence=papier] .pm,html[data-apparence=papier] dialog{background:var(--pan);border:1px solid var(--trait);border-radius:4px;box-shadow:none}
+html[data-apparence=papier] .s{background:var(--pan);border-radius:3px}
+html[data-apparence=papier] .b{border-radius:3px;background:var(--rel);color:var(--craie)}html[data-apparence=papier] .b.o{background:var(--ambre);color:#fff}html[data-apparence=papier] .b.r{background:var(--rec);color:#fff}
+html[data-apparence=papier] .err{color:#b3261e}
+html[data-apparence=papier] input[type=text],html[data-apparence=papier] input[type=password],html[data-apparence=papier] input[type=number],html[data-apparence=papier] input[type=search],html[data-apparence=papier] select,html[data-apparence=papier] textarea,
+html[data-apparence=papier] .seg,html[data-apparence=papier] .lu,html[data-apparence=papier] .style,html[data-apparence=papier] .idee-m textarea,html[data-apparence=papier] .clarte-m,html[data-apparence=papier] .recette-m,html[data-apparence=papier] .formats-m,html[data-apparence=papier] .durees-m,html[data-apparence=papier] .infos-m,html[data-apparence=papier] .service-m,html[data-apparence=papier] .pret-bloc-m,html[data-apparence=papier] .site-m,html[data-apparence=papier] .refs-m,html[data-apparence=papier] .son-m,html[data-apparence=papier] .filtres-m button,html[data-apparence=papier] .compteurs-m>div,html[data-apparence=papier] .mini-m,html[data-apparence=papier] .charge-m{background:#fffdf8;border-color:var(--trait);border-radius:3px}
+html[data-apparence=papier] .service-m:hover:not(:disabled){background:#fff}
+html[data-apparence=papier] .seg button[aria-pressed=true]{background:var(--craie);color:var(--fond)}
+html[data-apparence=papier] .jauge,html[data-apparence=papier] .barres-m i{background:#0000001a}
+html[data-apparence=papier] .puce-m{background:#0000000a;border-color:#00000024;color:var(--craie);border-radius:3px}html[data-apparence=papier] .puce-m:hover:not(:disabled){background:#00000012}
+html[data-apparence=papier] .puce-m[aria-pressed=true]{background:var(--craie);color:var(--fond);border-color:var(--craie)}
+html[data-apparence=papier] .recette-m,html[data-apparence=papier] .fonctions-m li,html[data-apparence=papier] .badge-m.cap,html[data-apparence=papier] .offert-m{color:var(--craie)}
+html[data-apparence=papier] .studio-m{--a1:#e0452b;--a2:#c8341d;--aa:#e0452b1a}
+html[data-apparence=papier] .creer-m,html[data-apparence=papier] .logo-m{color:#fff}html[data-apparence=papier] .logo-m{border-radius:4px;box-shadow:none}
+html[data-apparence=papier] .v[data-on]{background:#e0452b14}html[data-apparence=papier] .lu button[aria-current]{background:#e0452b1a}
+html[data-apparence=papier] nav .apart button{border-color:#e0452b66;background:#e0452b0d;border-radius:3px}
+html[data-apparence=papier] nav .apparence span,html[data-apparence=papier] .apparence-page span{border-radius:0;padding:0;border:1.5px solid var(--craie);background:none;gap:0}
+html[data-apparence=papier] nav .apparence button,html[data-apparence=papier] .apparence-page button{border-radius:0;border:0;padding:6px 4px;color:var(--gris)}html[data-apparence=papier] nav .apparence button[aria-checked=true],html[data-apparence=papier] .apparence-page button[aria-checked=true]{background:var(--craie);color:var(--fond)}
+html[data-apparence=papier] nav .apparence button::before{display:none}
+html[data-apparence=papier] .q-accueil{font:italic 400 24px var(--serif);color:var(--craie);letter-spacing:0;text-transform:none;margin:26px 0 18px}
+html[data-apparence=papier] .cartes-accueil{display:block;border-top:2px solid var(--craie)}
+html[data-apparence=papier] .carte-accueil{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(160px,280px) 28px;grid-template-areas:"num titre texte fleche";align-items:center;gap:18px;width:100%;min-height:0;padding:20px 0;border:0;border-bottom:1px solid var(--trait);border-radius:0;background:none;transition:background .18s,padding .18s,color .18s}
+html[data-apparence=papier] .carte-accueil .num{display:block;grid-area:num;font:400 30px var(--serif);font-style:normal;color:#6e675a99}
+html[data-apparence=papier] .carte-accueil b{display:none}
+html[data-apparence=papier] .carte-accueil strong{grid-area:titre;font:400 26px/1.15 var(--serif);letter-spacing:-.01em}
+html[data-apparence=papier] .carte-accueil span{grid-area:texte;font-size:13px}
+html[data-apparence=papier] .carte-accueil .fleche{display:block;grid-area:fleche;text-decoration:none;font-size:20px}html[data-apparence=papier] .carte-accueil .fleche em{display:none}
+html[data-apparence=papier] .carte-accueil:hover,html[data-apparence=papier] .carte-accueil:focus-visible{transform:none;background:var(--craie);color:var(--fond);padding:20px 18px;border-color:var(--craie)}
+html[data-apparence=papier] .carte-accueil:hover .num,html[data-apparence=papier] .carte-accueil:focus-visible .num{color:var(--ambre)}html[data-apparence=papier] .carte-accueil:hover span,html[data-apparence=papier] .carte-accueil:focus-visible span{color:#f4efe4bf}
+html[data-apparence=papier] .badge-nav{border-radius:2px;background:none;border:1px solid var(--vert);font-family:var(--mono);font-weight:500;letter-spacing:.08em}
+html[data-apparence=papier] #etat{background:var(--rail)}
+html[data-apparence=papier] :focus-visible{outline-color:var(--ambre)}
+@media(max-width:760px){html[data-apparence=papier] .carte-accueil{grid-template-columns:44px minmax(0,1fr) 24px;grid-template-areas:"num titre fleche" "num texte fleche"}html[data-apparence=papier] .carte-accueil strong{font-size:21px}html[data-apparence=papier] nav button[data-n]::before{display:none}html[data-apparence=papier] nav button{border-bottom:0}html[data-apparence=papier] .marque{display:none}}
+html[data-apparence=aurore] .q-accueil{text-transform:none;letter-spacing:-.01em;font-weight:600}nav .apparence button{white-space:nowrap;font-size:11.5px;padding:6px 2px}
+.carte-accueil .badge-nav{margin-inline-start:0}

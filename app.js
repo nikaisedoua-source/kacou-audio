@@ -268,18 +268,21 @@ function aller(p) { if (p !== 'guide') { etat.espace = espaceDe(p); (etat.dernie
 let cadre = false; function peindre() { if (!cadre) { cadre = true; requestAnimationFrame(() => { cadre = false; dessiner(); }); } }
 function dessiner() {
   document.documentElement.lang = lng(); 
+  // Deux apparences, comme sur Mac : Aurore (sombre, verre, une couleur par espace) ou Papier et encre (clair, vermillon) (18/12/2026).
+  const ap = apparence(), de = document.documentElement; de.dataset.apparence = ap; de.dataset.espace = espaceDe(etat.page);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', ap === 'papier' ? '#f4efe4' : '#0a0b10');
   const f = document.activeElement, id = f?.id, pos = [f?.selectionStart, f?.selectionEnd], defile = document.querySelector('.liste')?.scrollTop;
   const esp = espaceDe(etat.page), s = S(), so = cle(s.id) ? s.id === 'google' ? (reg('google').formule === 'gratuit' ? T('gratuit') : dollars() == null ? T('branché') : '≈ ' + argent(Math.max(0, dollars()))) : solde() == null ? T('branché') : nb(Math.max(0, solde())) + ' ' + T(s.unite) : T('à connecter'), recharge = cle(s.id) && !gratuit() && vivant.compte?.retour > Date.now() && T('recharge le %@', new Date(vivant.compte.retour).toLocaleDateString(lng(), { day: 'numeric', month: 'long' }));
   document.getElementById('app').replaceChildren(
-    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), h('span', {}, 'DEC STUDIO', h('small', {}, T('Audio · Vidéo')))),
+    h('nav', {}, h('div', { className: 'marque' }, h('i', {}, [1, 2, 3, 4, 5].map(() => h('b'))), h('span', {}, h('strong', {}, 'Dec Studio'), h('small', {}, T('Audio · Vidéo · Image')))),
       h('div', { className: 'espaces', role: 'tablist' }, ESPACES.map(([k, n, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(esp === k), disabled: vivant.occupe && esp !== k, onclick: () => aller(etat.dernieres?.[k] || k) }, h('b', {}, i), T(n)))),
       Entree(esp, '🏠', T('Accueil')),
       MENU[esp].map(([g, l]) => h('div', { className: 'groupe' }, h('small', {}, T(g)), l.map(([k, n, i]) => Entree(k, i, T(n), k === 'traduire' && 'Mac')))),
       esp !== 'audios' && h('p', { className: 'n note-espace' }, T('Rien ici ne touche vos sermons.')),
-      h('div', { className: 'pied' }, Entree('guide', '❔', T('Aide et réglages')),
+      h('div', { className: 'pied' }, ChoixApparence('apparence'), Entree('guide', '❔', T('Aide et réglages')),
         esp === 'audios' ? h('div', { className: 'bas' }, h('strong', {}, s.nom), h('br'), so, recharge && h('br'), recharge && h('small', { style: 'color:var(--ambre)' }, recharge))
           : h('div', { className: 'bas' }, h('strong', {}, T('Images et vidéos')), h('br'), mediaEtat().plafond == null ? T('Plafond du mois : à fixer') : T('Ce mois-ci : %@ sur %@', usd(moisM()), usd(mediaEtat().plafond))))),
-    h('main', { className: /^(videos|images)ia$/.test(etat.page) || MENU[etat.page] ? 'large' : '' }, VUES[etat.page](), vivant.refus && !/^(videos|images)ia$/.test(etat.page) && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
+    h('main', { className: /^(videos|images)ia$/.test(etat.page) || MENU[etat.page] ? 'large' : '', 'data-kicker': etat.page === 'guide' ? '' : T(ESPACES.find(x => x[0] === esp)[1]).toLocaleUpperCase(lng()) }, VUES[etat.page](), vivant.refus && !/^(videos|images)ia$/.test(etat.page) && h('p', { className: 'err', role: 'alert' }, vivant.refus)),
     h('div', { id: 'etat', role: 'status', hidden: !vivant.occupe }, h('span', { className: 'e', style: 'flex:1' }, vivant.info), Bt(vivant.stop ? T("Arrêt après l'audio en cours") : T('Arrêter'), () => { vivant.stop = true; peindre(); }, 'r', vivant.stop)));
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch {} } }
   if (defile) { const l = document.querySelector('.liste'); if (l) l.scrollTop = defile; }
@@ -291,13 +294,19 @@ const chapitre = c => h('details', { className: 'chap', open: !!chapitre.ouverts
 chapitre.ouverts = {};
 const SORTIE = 'https://github.com/nikaisedoua-source/kacou-audio/releases/latest/download/', installee = location.protocol === 'app:';
 const etatBas = () => { const e = document.querySelector('#etat span'); if (e) e.textContent = vivant.info; };
-const Entree = (k, i, n, badge) => h('button', { type: 'button', 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, h('b', { className: 'ic', 'aria-hidden': 'true' }, i), h('span', {}, n), badge && h('em', { className: 'badge-nav' }, badge));
+const APPARENCES = [['aurore', 'Aurore', 'Sombre, verre et lumière. Chaque espace a sa couleur.'], ['papier', 'Papier et encre', 'Clair, comme un beau magazine. Une seule couleur : le vermillon.']];
+const apparence = () => etat.apparence === 'papier' ? 'papier' : 'aurore';
+const ChoixApparence = cl => h('div', { className: cl, role: 'radiogroup', 'aria-label': T('Apparence') }, h('small', {}, T('Apparence')), h('span', {}, APPARENCES.map(([k, n, d]) =>
+  h('button', { type: 'button', role: 'radio', 'aria-checked': String(apparence() === k), title: T(d), onclick: () => { etat.apparence = k; sauver(); peindre(); } }, T(n)))));
+// Le numéro de chaque page dans le menu (Papier et encre) : 00 pour l'accueil, puis 01, 02…
+const numero = k => MENU[k] ? '00' : k === 'guide' ? '?' : String((Object.values(MENU).map(g => g.flatMap(([, l]) => l.map(([q]) => q))).find(a => a.includes(k)) || []).indexOf(k) + 1).padStart(2, '0');
+const Entree = (k, i, n, badge) => h('button', { type: 'button', 'data-n': numero(k), 'aria-current': etat.page === k ? 'page' : null, onclick: () => aller(k) }, h('b', { className: 'ic', 'aria-hidden': 'true' }, i), h('span', {}, n), badge && h('em', { className: 'badge-nav' }, badge));
 // L'accueil de chaque espace : de grandes cartes « Que voulez-vous faire ? »
 const TITRES_ESP = { audios: ['Vos audios', 'Vos documents deviennent des audios, dans votre langue.'], videos: ['Vos vidéos', 'Créer, traduire et mettre une voix sur vos vidéos.'], images: ['Vos images', "Des images créées par l'IA, au prix annoncé avant de créer."] };
 function Accueil(e) {
   return [h('h1', {}, T(TITRES_ESP[e][0])), h('p', { className: 'sous' }, T(TITRES_ESP[e][1])), h('h2', { className: 'q-accueil' }, T('Que voulez-vous faire ?')),
     MENU[e].map(([g, l]) => h('section', { className: 'accueil' }, h('small', { className: 'etiq' }, T(g)), h('div', { className: 'cartes-accueil' }, l.map(([k, n, i, d]) =>
-      h('button', { type: 'button', className: 'carte-accueil', onclick: () => aller(k) }, h('b', { 'aria-hidden': 'true' }, i), h('strong', {}, T(n), k === 'traduire' && h('em', { className: 'badge-nav' }, 'Mac')), h('span', {}, T(d))))))),
+      h('button', { type: 'button', className: 'carte-accueil', onclick: () => aller(k) }, h('i', { className: 'num', 'aria-hidden': 'true' }, numero(k)), h('b', { 'aria-hidden': 'true' }, i), h('strong', {}, T(n), k === 'traduire' && h('em', { className: 'badge-nav' }, 'Mac')), h('span', {}, T(d)), h('u', { className: 'fleche', 'aria-hidden': 'true' }, h('em', {}, T('Ouvrir')), ' →')))))),
     e !== 'audios' && h('p', { className: 'n' }, T('Rien ici ne touche vos sermons.'))];
 }
 // « Traduire une vidéo » se fait sur Mac (dictée et traduction d'Apple, gratuites et sans Internet).
@@ -428,6 +437,7 @@ const VUES = {
     const e = [['1. Branchez une voix', "Choisissez un service, ouvrez son site, copiez votre clé et collez-la."], ['2. Fixez votre plafond', "Écrivez combien vous acceptez de dépenser par mois, puis Valider. L'application s'arrête avant de le dépasser."], ['3. Ajoutez un texte', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['4. Soignez la lecture', "Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou."], ['5. Enregistrez', 'Le prix est affiché avant.']];
     return [h('img', { src: 'icon-192.png', alt: '', width: 72, height: 72, style: 'display:block;margin:0 0 8px -6px' }), h('h1', {}, 'Dec Studio Audio Vidéo'), h('p', { className: 'sous' }, T('Transformez vos documents en audios, dans votre langue.')), h('p', { className: 'n', style: 'margin-top:-6px' }, T('Créé par Decassan Nikaise')),
       !installee && P(T("Installer l'application"), h('div', { className: 'l' }, h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Windows.exe' }, T('Pour Windows')), h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac'))), h('p', { className: 'n' }, T('Windows 10 ou plus récent') + ' · ' + T('macOS 14 ou plus récent')), h('p', { className: 'n' }, T("Sur téléphone ou tablette : ajoutez cette page à l'écran d'accueil."))),
+      P(T('Apparence'), ChoixApparence('apparence-page'), h('p', { className: 'n' }, T(APPARENCES.find(x => x[0] === apparence())[2]))),
       P(T("Langue de l'application"), Sel([['', T('Automatique')], ...Object.entries(LANGUES_APP)], etat.langueApp, v => { etat.langueApp = v; sauver(); connecter(); })),
       P(T('Votre premier audio en cinq étapes.'), e.map(([a, b], i) => h('div', { className: 'l' }, h('span', { className: 'e' }, h('strong', {}, T(a)), h('br'), h('small', {}, T(b))), Bt(T('Ouvrir %@', T(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[1])), () => aller(PAGES.find(x => x[0] === ['voix', 'compteur', 'texte', 'texte', 'studio'][i])[0]), i ? '' : 'o')))),
       P(T('Pas à pas'), (window.GUIDE || []).map(chapitre)),
