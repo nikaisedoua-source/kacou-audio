@@ -1,11 +1,11 @@
 {
- "version": "3.10.1",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.1/Dec-Audio-Studio-Mac.dmg",
- "sha256": "c767eec6fb15f4b0df6db420cf51dbcb3549323400aa451f1c2e837c3e3648a7",
+ "version": "3.10.2",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.2/Dec-Audio-Studio-Mac.dmg",
+ "sha256": "46e7a6a17897520b3517fde8374121fbd4c5819c675bed430a96dc8f78ae3077",
  "notes": {
-  "fr": "Deux apparences partout : Aurore (sombre, verre et lumière, une couleur par espace) ou Papier et encre (clair, comme un beau magazine), aussi sur le site et Windows. Sur Mac, le bouton « Demander » ne ferme plus l'application.",
-  "en": "Two appearances everywhere: Aurora (dark, glass and light, one color per space) or Paper and ink (light, like a fine magazine), now also on the website and Windows. On Mac, the “Ask” button no longer closes the app.",
-  "es": "Dos apariencias en todas partes: Aurora (oscura, cristal y luz, un color por espacio) o Papel y tinta (clara, como una bonita revista), ahora también en el sitio web y Windows. En Mac, el botón «Preguntar» ya no cierra la aplicación.",
-  "pt": "Duas aparências em todo lugar: Aurora (escura, vidro e luz, uma cor por espaço) ou Papel e tinta (clara, como uma bela revista), agora também no site e no Windows. No Mac, o botão «Perguntar» não fecha mais o aplicativo."
+  "fr": "Sur Mac, « Traduire une vidéo » avance en direct : les phrases arrivent une à une, avec le temps restant, « Arrêter » et « Continuer ». Si un service gratuit est surchargé, l'app réessaie, puis Apple prend le relais. Chaque personne de la vidéo peut avoir son propre service de voix (Mac, ElevenLabs, Gemini, Microsoft…). L'app ne se ferme plus quand une vidéo s'affiche.",
+  "en": "On Mac, “Translate a video” now works live: sentences arrive one by one, with the time left, “Stop” and “Continue”. If a free service is overloaded, the app retries, then Apple takes over. Each person in the video can have their own voice service (Mac, ElevenLabs, Gemini, Microsoft…). The app no longer closes when a video is shown.",
+  "es": "En Mac, «Traducir un vídeo» avanza en directo: las frases llegan una a una, con el tiempo restante, «Detener» y «Continuar». Si un servicio gratuito está saturado, la app reintenta y luego Apple toma el relevo. Cada persona del vídeo puede tener su propio servicio de voz (Mac, ElevenLabs, Gemini, Microsoft…). La app ya no se cierra al mostrar un vídeo.",
+  "pt": "No Mac, «Traduzir um vídeo» avança ao vivo: as frases chegam uma a uma, com o tempo restante, «Parar» e «Continuar». Se um serviço gratuito estiver sobrecarregado, o app tenta de novo e depois a Apple assume. Cada pessoa do vídeo pode ter o seu próprio serviço de voz (Mac, ElevenLabs, Gemini, Microsoft…). O app não fecha mais quando um vídeo é exibido."
  }
 }
