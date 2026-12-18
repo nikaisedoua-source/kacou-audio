@@ -1,11 +1,11 @@
 {
- "version": "3.7.2",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.7.2/Dec-Audio-Studio-Mac.dmg",
- "sha256": "b3651476a20e08da46f0b51364b9f6405b5aea98a57cda1f9f13d21cbe8543f7",
+ "version": "3.10.0",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.0/Dec-Audio-Studio-Mac.dmg",
+ "sha256": "54afef572286fbe585a8375b6e6d00bb85af01fb52efc5902299434c0ffd114b",
  "notes": {
-  "fr": "« Voix off pour vidéos » est maintenant à part, en bas du menu, dans un cadre violet : c'est un espace séparé, sans lien avec les sermons.",
-  "en": "“Video voice-over” is now set apart at the bottom of the menu, in a purple box: it is a separate space, not related to the sermons.",
-  "es": "«Voz en off para vídeos» ahora está aparte, abajo del menú, en un recuadro violeta: es un espacio separado, sin relación con los sermones.",
-  "pt": "“Narração para vídeos” agora fica à parte, no fundo do menu, num quadro violeta: é um espaço separado, sem relação com os sermões."
+  "fr": "Nouveau nom : Dec Studio Audio Vidéo, avec trois espaces (Audios, Vidéos, Images). Créez des images et des vidéos par IA, avec un plafond et le prix annoncé avant. Sur Mac : traduisez une vidéo dans une autre langue (une voix par personne, calée sur l'image), et choisissez votre apparence : Aurore ou Papier et encre.",
+  "en": "New name: Dec Studio Audio Video, with three spaces (Audio, Videos, Images). Create images and videos with AI, with a monthly cap and the price shown first. On Mac: translate a video into another language (one voice per person, in sync with the picture), and choose your appearance: Aurora or Paper and ink.",
+  "es": "Nuevo nombre: Dec Studio Audio Vídeo, con tres espacios (Audios, Vídeos, Imágenes). Cree imágenes y vídeos con IA, con un tope mensual y el precio anunciado antes. En Mac: traduzca un vídeo a otro idioma (una voz por persona, sincronizada con la imagen) y elija su apariencia: Aurora o Papel y tinta.",
+  "pt": "Novo nome: Dec Studio Áudio Vídeo, com três espaços (Áudios, Vídeos, Imagens). Crie imagens e vídeos com IA, com um teto mensal e o preço anunciado antes. No Mac: traduza um vídeo para outro idioma (uma voz por pessoa, sincronizada com a imagem) e escolha a sua aparência: Aurora ou Papel e tinta."
  }
 }
