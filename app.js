@@ -257,7 +257,7 @@ const pret = l => l.filter(p => p.ext).length;
 const MENU = {
   audios: [['Créer', [['studio', 'Studio', '🎙️', 'Ajoutez un texte pour créer votre première cassette.'], ['texte', 'Texte', '📄', 'Déposez un document Word ou collez un texte. Il est coupé en pistes.'], ['versets', 'Versets', '📖', 'Mettez à jour un ou plusieurs versets : chaque verset devient un audio séparé.']]],
     ['Réglages', [['voix', 'Voix', '🎚️', 'Choisissez un service, connectez votre compte, puis votre voix.'], ['compteur', 'Compteur', '⏱️', "L'aiguille ne dépasse jamais votre plafond."]]]],
-  videos: [['Créer', [['videosia', 'Créer une vidéo', '✨', 'Décrivez ce que vous voulez voir : une IA le filme.'], ['traduire', 'Traduire une vidéo', '🌍', 'Votre vidéo parle une autre langue, avec la même image. Gratuit, sur Mac.'], ['voixoff', 'Voix off', '🎬', 'Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…']]]],
+  videos: [['Créer', [['videosia', 'Créer une vidéo', '✨', 'Décrivez ce que vous voulez voir : une IA le filme.'], ['traduire', 'Traduire une vidéo', '🌍', "Votre vidéo parle une autre langue, avec la même image et la même musique. Dans l'application Mac : gratuit, ou avec l'IA et les voix de votre choix."], ['voixoff', 'Voix off', '🎬', 'Votre texte, lu comme dans une vidéo : récit, cinéma, documentaire…']]]],
   images: [['Créer', [['imagesia', 'Créer une image', '🖼️', 'Décrivez ce que vous voulez voir : une IA le dessine.']]]]
 };
 const PAGES = [['audios', 'Accueil'], ['videos', 'Accueil'], ['images', 'Accueil'], ...Object.values(MENU).flatMap(g => g.flatMap(([, l]) => l)), ['guide', 'Aide et réglages']];
@@ -309,13 +309,20 @@ function Accueil(e) {
       h('button', { type: 'button', className: 'carte-accueil', onclick: () => aller(k) }, h('i', { className: 'num', 'aria-hidden': 'true' }, numero(k)), h('b', { 'aria-hidden': 'true' }, i), h('strong', {}, T(n), k === 'traduire' && h('em', { className: 'badge-nav' }, 'Mac')), h('span', {}, T(d)), h('u', { className: 'fleche', 'aria-hidden': 'true' }, h('em', {}, T('Ouvrir')), ' →')))))),
     e !== 'audios' && h('p', { className: 'n' }, T('Rien ici ne touche vos sermons.'))];
 }
-// « Traduire une vidéo » se fait sur Mac (dictée et traduction d'Apple, gratuites et sans Internet).
+// « Traduire une vidéo » est dans l'application Mac : la dictée, la voix d'origine enlevée et le montage se font sur le Mac.
+// La traduction et les voix peuvent être gratuites (Apple, IA sur le Mac, voix du Mac) ou passer par le compte de la personne.
 function PageTraduire() {
-  return [h('h1', {}, T('Traduire une vidéo')), h('p', { className: 'sous' }, T('Votre vidéo parle une autre langue, avec la même image. Gratuit, sur Mac.')),
-    P(T('Comment ça marche'), [['👂', 'Le Mac écoute la vidéo', "La dictée d'Apple note chaque phrase et son heure exacte."], ['🌍', 'Il traduit chaque phrase', "La traduction d'Apple, sur ce Mac. Vos noms à garder ne bougent pas."], ['✍️', 'Vous relisez', "Corrigez une phrase si besoin, écoutez-la : c'est vous qui décidez."], ['🎬', 'La vidéo parle votre langue', "Même image, au pixel près. Le son d'origine reste en fond, tout bas. Sous-titres en plus."]].map(([i, a, b], n) =>
+  return [h('h1', {}, T('Traduire une vidéo')), h('p', { className: 'sous' }, T("Votre vidéo parle une autre langue, avec la même image et la même musique. Dans l\'application Mac : gratuit, ou avec l\'IA et les voix de votre choix.")),
+    P(T('Comment ça marche'), [
+      ['👂', 'Le Mac écoute la vidéo', "La dictée d'Apple note chaque phrase, son heure exacte et qui parle (jusqu'à 6 personnes)."],
+      ['🔇', "La voix d'origine est enlevée", 'La musique et les bruits restent. Gratuit, sans Internet.'],
+      ['🌍', 'Chaque phrase est traduite', "Gratuit avec Apple ou une IA installée sur le Mac (Ollama, LM Studio). Ou avec votre clé : Gemini, DeepL, Microsoft (formules gratuites), OpenAI, Claude, Mistral… Les phrases arrivent une à une, et vos noms à garder ne bougent pas."],
+      ['✍️', 'Vous relisez', "L'application signale une phrase vide, trop longue pour son temps, un nom ou un nombre absent. C'est vous qui écrivez."],
+      ['🎙️', 'Une voix pour chaque personne', 'Les voix du Mac (gratuites) ou une voix IA de votre compte : ElevenLabs, Gemini, Microsoft… Un service différent par personne si vous voulez. Le prix est annoncé avant.'],
+      ['🎬', 'La vidéo parle votre langue', "Chaque phrase à son heure, la même image au pixel près, et des sous-titres en plus."]].map(([i, a, b], n) =>
       h('div', { className: 'l' }, h('b', { className: 'ic-etape', 'aria-hidden': 'true' }, i), h('span', { className: 'e' }, h('strong', {}, (n + 1) + '. ' + T(a)), h('br'), h('small', {}, T(b)))))),
-    P(T('Sur Mac seulement'), h('p', {}, T("Tout se fait sur le Mac, gratuitement : rien ne part sur Internet. Il faut macOS 26 ou plus récent.")),
-      installee ? h('p', { className: 'n' }, T("Ouvrez l'application sur un Mac.")) : h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac')))];
+    P(T('Où ça marche'), h('p', {}, T("Pour l'instant, dans l'application Mac (macOS 26 ou plus récent) : l'écoute de la vidéo, la voix d'origine enlevée et le montage se font sur le Mac. Sur Windows et sur le site web, ce n'est pas encore possible.")),
+      installee && !/Mac/.test(navigator.platform) ? h('p', { className: 'n' }, T("Ouvrez l'application sur un Mac.")) : h('a', { className: 'b o', href: SORTIE + 'Dec-Audio-Studio-Mac.dmg' }, T('Pour Mac')))];
 }
 const VUES = {
   audios: () => Accueil('audios'), videos: () => Accueil('videos'), images: () => Accueil('images'), traduire: PageTraduire,
