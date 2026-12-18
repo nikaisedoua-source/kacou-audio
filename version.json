@@ -1,11 +1,11 @@
 {
- "version": "3.10.0",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.0/Dec-Audio-Studio-Mac.dmg",
- "sha256": "54afef572286fbe585a8375b6e6d00bb85af01fb52efc5902299434c0ffd114b",
+ "version": "3.10.1",
+ "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.1/Dec-Audio-Studio-Mac.dmg",
+ "sha256": "c767eec6fb15f4b0df6db420cf51dbcb3549323400aa451f1c2e837c3e3648a7",
  "notes": {
-  "fr": "Nouveau nom : Dec Studio Audio Vidéo, avec trois espaces (Audios, Vidéos, Images). Créez des images et des vidéos par IA, avec un plafond et le prix annoncé avant. Sur Mac : traduisez une vidéo dans une autre langue (une voix par personne, calée sur l'image), et choisissez votre apparence : Aurore ou Papier et encre.",
-  "en": "New name: Dec Studio Audio Video, with three spaces (Audio, Videos, Images). Create images and videos with AI, with a monthly cap and the price shown first. On Mac: translate a video into another language (one voice per person, in sync with the picture), and choose your appearance: Aurora or Paper and ink.",
-  "es": "Nuevo nombre: Dec Studio Audio Vídeo, con tres espacios (Audios, Vídeos, Imágenes). Cree imágenes y vídeos con IA, con un tope mensual y el precio anunciado antes. En Mac: traduzca un vídeo a otro idioma (una voz por persona, sincronizada con la imagen) y elija su apariencia: Aurora o Papel y tinta.",
-  "pt": "Novo nome: Dec Studio Áudio Vídeo, com três espaços (Áudios, Vídeos, Imagens). Crie imagens e vídeos com IA, com um teto mensal e o preço anunciado antes. No Mac: traduza um vídeo para outro idioma (uma voz por pessoa, sincronizada com a imagem) e escolha a sua aparência: Aurora ou Papel e tinta."
+  "fr": "Deux apparences partout : Aurore (sombre, verre et lumière, une couleur par espace) ou Papier et encre (clair, comme un beau magazine), aussi sur le site et Windows. Sur Mac, le bouton « Demander » ne ferme plus l'application.",
+  "en": "Two appearances everywhere: Aurora (dark, glass and light, one color per space) or Paper and ink (light, like a fine magazine), now also on the website and Windows. On Mac, the “Ask” button no longer closes the app.",
+  "es": "Dos apariencias en todas partes: Aurora (oscura, cristal y luz, un color por espacio) o Papel y tinta (clara, como una bonita revista), ahora también en el sitio web y Windows. En Mac, el botón «Preguntar» ya no cierra la aplicación.",
+  "pt": "Duas aparências em todo lugar: Aurora (escura, vidro e luz, uma cor por espaço) ou Papel e tinta (clara, como uma bela revista), agora também no site e no Windows. No Mac, o botão «Perguntar» não fecha mais o aplicativo."
  }
 }
