@@ -1,11 +1,11 @@
 {
- "version": "3.10.2",
- "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.2/Dec-Audio-Studio-Mac.dmg",
- "sha256": "46e7a6a17897520b3517fde8374121fbd4c5819c675bed430a96dc8f78ae3077",
- "notes": {
-  "fr": "Sur Mac, « Traduire une vidéo » avance en direct : les phrases arrivent une à une, avec le temps restant, « Arrêter » et « Continuer ». Si un service gratuit est surchargé, l'app réessaie, puis Apple prend le relais. Chaque personne de la vidéo peut avoir son propre service de voix (Mac, ElevenLabs, Gemini, Microsoft…). L'app ne se ferme plus quand une vidéo s'affiche.",
-  "en": "On Mac, “Translate a video” now works live: sentences arrive one by one, with the time left, “Stop” and “Continue”. If a free service is overloaded, the app retries, then Apple takes over. Each person in the video can have their own voice service (Mac, ElevenLabs, Gemini, Microsoft…). The app no longer closes when a video is shown.",
-  "es": "En Mac, «Traducir un vídeo» avanza en directo: las frases llegan una a una, con el tiempo restante, «Detener» y «Continuar». Si un servicio gratuito está saturado, la app reintenta y luego Apple toma el relevo. Cada persona del vídeo puede tener su propio servicio de voz (Mac, ElevenLabs, Gemini, Microsoft…). La app ya no se cierra al mostrar un vídeo.",
-  "pt": "No Mac, «Traduzir um vídeo» avança ao vivo: as frases chegam uma a uma, com o tempo restante, «Parar» e «Continuar». Se um serviço gratuito estiver sobrecarregado, o app tenta de novo e depois a Apple assume. Cada pessoa do vídeo pode ter o seu próprio serviço de voz (Mac, ElevenLabs, Gemini, Microsoft…). O app não fecha mais quando um vídeo é exibido."
- }
+  "version": "3.10.4",
+  "mac": "https://github.com/nikaisedoua-source/kacou-audio/releases/download/v3.10.4/Dec-Audio-Studio-Mac.dmg",
+  "sha256": "bcba0a2a035cf71199cbe49142067098037d3c8ba3589429d99603ba3d02a4fb",
+  "notes": {
+    "fr": "Sur Mac, Windows et le site, la diction chinoise peut accentuer « l’assemblée dit : Amen » avec le même lecteur dans ElevenLabs v3/v4. Les variantes Sage ancien règlent la stabilité, le style et la vitesse.",
+    "en": "On Mac, Windows and the web, Chinese reading can emphasize “the assembly says: Amen” with the same reader in ElevenLabs v3/v4. Elder presets set stability, style and speed.",
+    "es": "En Mac, Windows y la web, la lectura china puede enfatizar «la asamblea dice: Amén» con el mismo lector en ElevenLabs v3/v4. Las variantes ajustan estabilidad, estilo y velocidad.",
+    "pt": "No Mac, Windows e na web, a leitura chinesa pode enfatizar «a assembleia diz: Amém» com o mesmo leitor no ElevenLabs v3/v4. As variantes ajustam estabilidade, estilo e velocidade."
+  }
 }
