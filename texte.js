@@ -17,6 +17,12 @@ function regle(id, t, l) {
 const echap = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Règle pour tous : « Kc », « Kc. », « KC.180 » se lisent « Kacou » (« Kc.94 » → « Kacou 94 »).
 const kacou = t => t.replace(/(?<![\p{L}\p{M}\p{Nd}])[Kk][Cc][.:]?[ \t]*(?=\p{Nd})/gu, 'Kacou ').replace(/(?<![\p{L}\p{M}\p{Nd}])[Kk][Cc](?![\p{L}\p{M}\p{Nd}])/gu, 'Kacou');
+// Une indication locale de ton, réservée à la copie envoyée à ElevenLabs.
+function textePourVoix(t) {
+  const modele = etat.reg.elevenlabs?.modele || '';
+  if (etat.tonAmen === false || code(etat.langue) !== 'zh' || etat.source !== 'elevenlabs' || !/v[34]/.test(modele)) return t;
+  return t.replace(/\[\s*编者注\s*[:：]\s*会众说\s*[:：]\s*[«“"]\s*阿门\s*[!！]\s*[»”"]\s*\]\s*[.。]?/gu, '[excited] 会众说：“阿门！” [calm] ');
+}
 function preparer(t, mots = etat.mots) {
   let r = nettoyer(t); const on = id => etat.regles.includes(id);
   for (const i of ['espaces', 'recoller']) if (on(i)) r = regle(i, r, etat.langue);

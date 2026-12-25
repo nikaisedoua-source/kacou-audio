@@ -95,9 +95,10 @@ const SERVICES = {
       return { boutons: { stabilite: n(j.stability, .5), similarite: n(j.similarity_boost, .75), style: n(j.style, 0), vitesse: n(j.speed, 1) }, renfort: j.use_speaker_boost !== false };
     },
     async parler(d) {
-      const c = { text: d.texte, model_id: d.modele, voice_settings: { stability: d.r('stabilite', .63), similarity_boost: d.r('similarite', .75) } };
-      if (d.r('style', 0) > 0) c.voice_settings.style = d.r('style', 0); if (d.vitesse !== 1) c.voice_settings.speed = d.vitesse;
-      if (d.renfort === false) c.voice_settings.use_speaker_boost = false;
+      const c = { text: d.texte, model_id: d.modele, voice_settings: {
+        stability: d.r('stabilite', .63), similarity_boost: d.r('similarite', .75),
+        style: d.r('style', 0), speed: d.vitesse, use_speaker_boost: d.renfort !== false
+      } };
       if (d.connue && d.modele !== 'eleven_multilingual_v2') c.language_code = code(d.langue);
       const r = await appel(this, `/v1/text-to-speech/${enc(d.voix)}?output_format=${d.format || 'mp3_44100_128'}`, { corps: c, paye: true });
       return { son: new Uint8Array(await r.arrayBuffer()), cout: parseInt(r.headers.get('character-cost')) || null };

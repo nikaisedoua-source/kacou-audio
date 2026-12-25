@@ -159,6 +159,7 @@ function CarteClone(s, r) {
 async function payer(nom, texte) {
   const s = S(), r = reg(s.id), m = modele(), libre = gratuit();
   if (!m || !r.voix) throw new Refus(T("Choisissez une voix. Rien n'a été dépensé."));
+  texte = textePourVoix(texte);
   const t = (m.octets ? x => new TextEncoder().encode(x).length : x => [...x].length), parts = couper(texte, m.max || 5000, t), pire = libre ? 0 : parts.reduce((n, x) => n + s.pire(x, m), 0);
   if (parts.length > 1 && /flac/i.test(r.format)) throw new Refus(T('Ce texte est trop long pour le format FLAC. Choisissez MP3 ou WAV.'));
   if (!libre) { const non = refus(pire, vivant.accepte == null ? null : vivant.accepte - vivant.engage - pire); if (non) throw new Refus(non); }
@@ -187,7 +188,7 @@ async function enregistrer(l) {
   const s = S(), m = modele(); l = l.filter(p => !p.ext && p.texte.trim());
   if (!cle(s.id) || !m) { etat.page = 'voix'; return peindre(); }
   if (!l.length) return;
-  const pire = gratuit() ? 0 : l.reduce((n, p) => n + s.pire(p.texte, m) + (s.id === 'cartesia' ? 10 * Math.ceil(p.texte.length / 4500) : 0), 0), r = reg(s.id), max = r.parFois != null ? Math.min(pire, r.parFois) : pire;
+  const pire = gratuit() ? 0 : l.reduce((n, p) => n + s.pire(textePourVoix(p.texte), m) + (s.id === 'cartesia' ? 10 * Math.ceil(p.texte.length / 4500) : 0), 0), r = reg(s.id), max = r.parFois != null ? Math.min(pire, r.parFois) : pire;
   const non = pire && refus(0); if (non) { vivant.refus = non; return peindre(); }
   const oui = await demander(T('Pistes à enregistrer : %lld', l.length), gratuit() ? T('gratuit') : T('Jamais plus de') + ' ' + nb(max) + ' ' + T(s.unite) + (parle(m) ? '' : '\n' + T("Ce modèle n'annonce pas le %@.", nomLangue(etat.langue))), T('Enregistrer')); if (!oui) return;
   // Vérifié AVANT de payer : le navigateur accepte-t-il de garder un audio ?
@@ -354,6 +355,7 @@ const VUES = {
         h('textarea', { id: 'brouillon', style: 'margin-top:12px', placeholder: T('Votre texte, votre voix'), value: etat.brouillon, onchange: e => { etat.brouillon = e.target.value; sauver(); peindre(); } }))),
       x && PanneauAssistant(etat.brouillon, x.doc),
       P(T('Diction'), REGLES.map(([k, n]) => Coche(T(n), '', etat.regles.includes(k), v => { etat.regles = v ? [...etat.regles, k] : etat.regles.filter(y => y !== k); peindre(); })),
+        code(etat.langue) === 'zh' && Coche(T('Accentuer « Amen »'), T('Le même lecteur prononce « 会众说：阿门 » avec une intonation marquée. Disponible avec ElevenLabs v3 et v4.'), etat.tonAmen !== false, v => { etat.tonAmen = v; peindre(); }),
         Ch(T("Longueur d'un audio"), '', h('input', { type: 'number', min: 300, max: 10000, step: 100, value: etat.taille, onchange: e => { etat.taille = Math.min(10000, Math.max(300, +e.target.value || 3000)); sauver(); peindre(); } }))),
       h('div', { className: 'dico' }, P(T('Dictionnaire de prononciation'), h('p', { className: 'n' }, T("Un mot mal lu ? Écrivez-le comme il s'entend : Kacou → Kakou.")),
         etat.mots.map((w, i) => h('div', { className: 'l' }, h('input', { className: 'e', type: 'text', 'aria-label': T('écrit'), placeholder: T('écrit'), value: w.de, onchange: e => { w.de = e.target.value; sauver(); peindre(); } }), '→', h('input', { className: 'e', type: 'text', 'aria-label': T('se lit'), placeholder: T('se lit'), value: w.par, onchange: e => { w.par = e.target.value; sauver(); peindre(); } }), h('button', { type: 'button', className: 'rond', 'aria-label': T('Enlever'), onclick: () => { etat.mots.splice(i, 1); sauver(); peindre(); } }, '×'))),
@@ -416,6 +418,9 @@ const VUES = {
         h('div', { className: 'liste', style: 'margin-top:12px' }, l.length ? [suite(d.ici), d.seules && h('p', { className: 'n' }, T("Aucune voix n'est faite spécialement pour cette langue. Celles-ci peuvent la lire.")), d.montre && !d.seules && h('h3', {}, T("Voix d'autres langues")), d.montre && suite(d.loin)] : h('p', { className: 'n' }, T('%@ n\'a pas de voix en %@ pour ce modèle.', s.nom, nomLangue(etat.langue)))),
         d.loin.length > 0 && !d.seules && !q && h('p', {}, Bt(vivant.ailleurs ? T('Cacher les autres langues') : T("Voir les voix d'autres langues (%lld)", d.loin.length), () => { vivant.ailleurs = !vivant.ailleurs; peindre(); }))),
       vivant.modeles.length > 0 && P(T('Table de mixage'), ChoixModele(),
+        s.id === 'elevenlabs' && h('p', { className: 'l' }, ...[
+          ['Sage ancien posé', .80, .10, .78], ['Sage ancien solennel', .68, .30, .80], ['Sage ancien conteur', .62, .20, .88]
+        ].map(([nom, stabilite, style, vitesse]) => Bt(T(nom), () => { Object.assign(r.boutons, { stabilite, style, vitesse }); sauver(); peindre(); }, '', !r.voix || vivant.occupe))),
         s.reglages && h('p', {}, Bt(T('Reprendre mes réglages ElevenLabs'), reprendreReglages, '', !r.voix || vivant.occupe), ' ', h('small', { className: 'n' }, !r.voix ? T("Choisissez d'abord une voix.") : vivant.repris === r.voix ? T('✓ Réglages repris.') : T('Ceux de cette voix, lus sur votre compte. Gratuit.'))),
         s.boutons.map(b => { const o = h('output', { className: 'num', style: 'min-width:52px;text-align:end' }, String(r.boutons[b.id] ?? b.def)); return Ch(T(b.nom), '', h('input', { type: 'range', min: b.min, max: b.max, step: b.pas, value: r.boutons[b.id] ?? b.def, oninput: e => { r.boutons[b.id] = +e.target.value; o.textContent = e.target.value; }, onchange: sauver }), o); }),
         Ch(T('Format du fichier'), '', Sel(s.formats.map(([a, b]) => [a, T(b)]), r.format, v => { r.format = v; sauver(); }))),
